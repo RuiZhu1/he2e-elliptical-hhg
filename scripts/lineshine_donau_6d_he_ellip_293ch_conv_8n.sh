@@ -24,7 +24,7 @@ if [[ -f "$HPCKIT_ENV" ]]; then
   set -euo pipefail
 fi
 
-OUT="results/lineshine_donau/6d_ellip_293ch_I090"
+OUT="${OUT_DIR:-results/lineshine_donau/6d_ellip_vel_293ch_I090}"
 mkdir -p "$OUT" lineshine_logs
 
 export OMP_NUM_THREADS=36
@@ -58,27 +58,34 @@ echo "================================================================"
 
 GS_FULL="${OUT}/he_gs_L0_lmax4_Nr448_full.ckpt"
 GS_K0="${OUT}/he_gs_L0_lmax4_Nr448_kmax0.ckpt"
+JOB_TAG="${CCS_JOB_ID:-$$}"
 
 if [[ ! -s "$GS_FULL" ]]; then
   echo "[Step 0a] Computing shared L=0, M=0 Full He ground state (lmax=4, Nr=448)..."
+  GS_TMP="${GS_FULL}.tmp.${JOB_TAG}"
   "${HMPI_CMD[@]}" ./bin/qprop2e_ellip_mpi \
-    --Nr 448 --dr 0.16 --Z 2.0 --S 0 --lmax 4 --Lmax 0 --Kmax 8 --pol-mode ellip_xy \
+    --gauge velocity --Nr 448 --dr 0.16 --Z 2.0 --S 0 --lmax 4 --Lmax 0 --Kmax 8 --pol-mode ellip_xy \
     --vee-scale 1.0 --imag-steps 1200 --imag-dt 0.005 --gs-only \
-    --save-gs-ckpt "$GS_FULL" --threads 36 > "${OUT}/gs_293_full.json"
-  grep -E '"imag_final_energy"|"gs_s_vn"' "${OUT}/gs_293_full.json"
+    --save-gs-ckpt "$GS_TMP" --threads 36 > "${OUT}/gs_293_full.${JOB_TAG}.json"
+  mv -n "$GS_TMP" "$GS_FULL" 2>/dev/null || true
+  rm -f "$GS_TMP"
+  grep -E '"imag_final_energy"|"gs_s_vn"' "${OUT}/gs_293_full.${JOB_TAG}.json"
 fi
 
-if [[ ! -s "$GS_K0" ]]; then
+if [[ "${RUN_KMAX0:-0}" == "1" && ! -s "$GS_K0" ]]; then
   echo "[Step 0b] Computing shared L=0, M=0 K_max=0 ground state (lmax=4, Nr=448)..."
+  GS_TMP="${GS_K0}.tmp.${JOB_TAG}"
   "${HMPI_CMD[@]}" ./bin/qprop2e_ellip_mpi \
-    --Nr 448 --dr 0.16 --Z 2.0 --S 0 --lmax 4 --Lmax 0 --Kmax 0 --pol-mode ellip_xy \
+    --gauge velocity --Nr 448 --dr 0.16 --Z 2.0 --S 0 --lmax 4 --Lmax 0 --Kmax 0 --pol-mode ellip_xy \
     --vee-scale 1.0 --imag-steps 1200 --imag-dt 0.005 --gs-only \
-    --save-gs-ckpt "$GS_K0" --threads 36 > "${OUT}/gs_293_kmax0.json"
-  grep -E '"imag_final_energy"|"gs_s_vn"' "${OUT}/gs_293_kmax0.json"
+    --save-gs-ckpt "$GS_TMP" --threads 36 > "${OUT}/gs_293_kmax0.${JOB_TAG}.json"
+  mv -n "$GS_TMP" "$GS_K0" 2>/dev/null || true
+  rm -f "$GS_TMP"
+  grep -E '"imag_final_energy"|"gs_s_vn"' "${OUT}/gs_293_kmax0.${JOB_TAG}.json"
 fi
 
 COMMON_293=(
-  ./bin/qprop2e_ellip_mpi --Nr 448 --dr 0.16 --Z 2.0 --S 0 --lmax 4 --Lmax 6 --Mmax 6
+  ./bin/qprop2e_ellip_mpi --gauge velocity --Nr 448 --dr 0.16 --Z 2.0 --S 0 --lmax 4 --Lmax 6 --Mmax 6
   --pol-mode ellip_xy --imag-width 28.0 --imag-vmax 6.0 --imag-order 4
   --pulse sin2 --omega 0.11390838 --E0 0.160141 --cycles 8 --dt 0.010
   --radial-mode sym_1trans --core-radius 10.0 --schmidt-k 16
@@ -86,32 +93,32 @@ COMMON_293=(
 )
 
 EPS_LIST="${EPS_LIST:-0.00 0.10 0.20 0.30 0.40 0.50}"
-echo "[Step 1] Full 293ch 6D He (Kmax=8) Ellipticity Sweep: ${EPS_LIST}"
+echo "[Step 1] Full 293ch 6D Velocity-Gauge He (Kmax=8) Ellipticity Sweep: ${EPS_LIST}"
 for EPS in $EPS_LIST; do
   TAG="${EPS/./}"
-  JOUT="${OUT}/he6d_293ch_I090_full_eps${TAG}.json"
-  COUT="${OUT}/he6d_293ch_I090_full_eps${TAG}.csv"
+  JOUT="${OUT}/he6d_vel_293ch_I090_full_eps${TAG}.json"
+  COUT="${OUT}/he6d_vel_293ch_I090_full_eps${TAG}.csv"
   if [[ -s "$JOUT" && -s "$COUT" ]]; then
     echo "  [293ch eps=${EPS}] Already completed; skipping."
     continue
   fi
-  echo "  [293ch eps=${EPS}] Running 58.8M-unknown 6D He..."
+  echo "  [293ch eps=${EPS}] Running 58.8M-unknown 6D Velocity-Gauge He..."
   "${HMPI_CMD[@]}" "${COMMON_293[@]}" --Kmax 8 --vee-scale 1.0 --ellipticity "${EPS}" \
     --load-ckpt "$GS_FULL" --trace-csv "$COUT" > "$JOUT"
-  grep -E '"ellipticity"|"real_wall_ms"|"final_norm"|"final_s_vn"|"final_p_ii"|"final_exch_residual"' "$JOUT"
+  grep -E '"gauge"|"ellipticity"|"real_wall_ms"|"final_norm"|"final_s_vn"|"final_p_ii"|"final_exch_residual"' "$JOUT"
 done
 
 # Optional K_max=0 angular-repulsion dissection under elliptical polarization (tests lateral V_ee kick directly!)
-if [[ "${RUN_KMAX0:-1}" == "1" ]]; then
-  echo "[Step 2] Monopole-Only K_max=0 6D Elliptical Dissection (eps=0.00, 0.20, 0.40)..."
-  for EPS in 0.00 0.20 0.40; do
+if [[ "${RUN_KMAX0:-0}" == "1" ]]; then
+  echo "[Step 2] Monopole-Only K_max=0 6D Velocity-Gauge Elliptical Dissection (eps=0.00, 0.20, 0.40)..."
+  for EPS in ${K0_EPS_LIST:-0.00 0.20 0.40}; do
     TAG="${EPS/./}"
-    JOUT="${OUT}/he6d_293ch_I090_kmax0_eps${TAG}.json"
-    COUT="${OUT}/he6d_293ch_I090_kmax0_eps${TAG}.csv"
+    JOUT="${OUT}/he6d_vel_293ch_I090_kmax0_eps${TAG}.json"
+    COUT="${OUT}/he6d_vel_293ch_I090_kmax0_eps${TAG}.csv"
     if [[ -s "$JOUT" && -s "$COUT" ]]; then continue; fi
     "${HMPI_CMD[@]}" "${COMMON_293[@]}" --Kmax 0 --vee-scale 1.0 --ellipticity "${EPS}" \
       --load-ckpt "$GS_K0" --trace-csv "$COUT" > "$JOUT"
-    grep -E '"ellipticity"|"real_wall_ms"|"final_norm"|"final_s_vn"|"final_p_ii"' "$JOUT"
+    grep -E '"gauge"|"ellipticity"|"real_wall_ms"|"final_norm"|"final_s_vn"|"final_p_ii"' "$JOUT"
   done
 fi
 

@@ -27,7 +27,7 @@ if [[ -f "$HPCKIT_ENV" ]]; then
   set -euo pipefail
 fi
 
-OUT="results/lineshine_donau/6d_ellip_112ch_I090"
+OUT="${OUT_DIR:-results/lineshine_donau/6d_ellip_vel_112ch_I090}"
 mkdir -p "$OUT" lineshine_logs
 
 export OMP_NUM_THREADS=36
@@ -61,28 +61,35 @@ echo "================================================================"
 
 GS_FULL="${OUT}/he_gs_L0_lmax3_Nr448_full.ckpt"
 GS_VEE0="${OUT}/he_gs_L0_lmax3_Nr448_vee0.ckpt"
+JOB_TAG="${CCS_JOB_ID:-$$}"
 
-# Step 0: Compute shared L=0, M=0 ground-state checkpoints ONCE (only 4 channels -> ~10 sec!)
+# Step 0: Compute shared L=0, M=0 ground-state checkpoints ONCE (race-free atomic move for parallel jobs!)
 if [[ ! -s "$GS_FULL" ]]; then
   echo "[Step 0a] Computing shared L=0, M=0 Full He ground state (Nr=448, lmax=3)..."
+  GS_TMP="${GS_FULL}.tmp.${JOB_TAG}"
   "${HMPI_CMD[@]}" ./bin/qprop2e_ellip_mpi \
-    --Nr 448 --dr 0.16 --Z 2.0 --S 0 --lmax 3 --Lmax 0 --pol-mode ellip_xy \
+    --gauge velocity --Nr 448 --dr 0.16 --Z 2.0 --S 0 --lmax 3 --Lmax 0 --pol-mode ellip_xy \
     --vee-scale 1.0 --imag-steps 1200 --imag-dt 0.005 --gs-only \
-    --save-gs-ckpt "$GS_FULL" --threads 36 > "${OUT}/gs_full.json"
-  grep -E '"imag_final_energy"|"gs_s_vn"|"imag_wall_ms"' "${OUT}/gs_full.json"
+    --save-gs-ckpt "$GS_TMP" --threads 36 > "${OUT}/gs_full.${JOB_TAG}.json"
+  mv -n "$GS_TMP" "$GS_FULL" 2>/dev/null || true
+  rm -f "$GS_TMP"
+  grep -E '"imag_final_energy"|"gs_s_vn"|"imag_wall_ms"' "${OUT}/gs_full.${JOB_TAG}.json"
 fi
 
-if [[ ! -s "$GS_VEE0" ]]; then
+if [[ "${RUN_VEE0_CONTROLS:-0}" == "1" && ! -s "$GS_VEE0" ]]; then
   echo "[Step 0b] Computing shared L=0, M=0 V_ee=0 ground state (Nr=448, lmax=3)..."
+  GS_TMP="${GS_VEE0}.tmp.${JOB_TAG}"
   "${HMPI_CMD[@]}" ./bin/qprop2e_ellip_mpi \
-    --Nr 448 --dr 0.16 --Z 2.0 --S 0 --lmax 3 --Lmax 0 --pol-mode ellip_xy \
+    --gauge velocity --Nr 448 --dr 0.16 --Z 2.0 --S 0 --lmax 3 --Lmax 0 --pol-mode ellip_xy \
     --vee-scale 0.0 --imag-steps 1200 --imag-dt 0.005 --gs-only \
-    --save-gs-ckpt "$GS_VEE0" --threads 36 > "${OUT}/gs_vee0.json"
-  grep -E '"imag_final_energy"|"gs_s_vn"|"imag_wall_ms"' "${OUT}/gs_vee0.json"
+    --save-gs-ckpt "$GS_TMP" --threads 36 > "${OUT}/gs_vee0.${JOB_TAG}.json"
+  mv -n "$GS_TMP" "$GS_VEE0" 2>/dev/null || true
+  rm -f "$GS_TMP"
+  grep -E '"imag_final_energy"|"gs_s_vn"|"imag_wall_ms"' "${OUT}/gs_vee0.${JOB_TAG}.json"
 fi
 
 COMMON_6D=(
-  ./bin/qprop2e_ellip_mpi --Nr 448 --dr 0.16 --Z 2.0 --S 0 --lmax 3 --Lmax 4 --Mmax 4
+  ./bin/qprop2e_ellip_mpi --gauge velocity --Nr 448 --dr 0.16 --Z 2.0 --S 0 --lmax 3 --Lmax 4 --Mmax 4
   --pol-mode ellip_xy --imag-width 28.0 --imag-vmax 6.0 --imag-order 4
   --pulse sin2 --omega 0.11390838 --E0 0.160141 --cycles 8 --dt 0.010
   --radial-mode sym_1trans --core-radius 10.0 --schmidt-k 16
@@ -90,37 +97,40 @@ COMMON_6D=(
 )
 
 EPS_LIST="${EPS_LIST:-0.00 0.05 0.10 0.15 0.20 0.25 0.30 0.35 0.40 0.45 0.50}"
-echo "[Step 1] Full Correlated 6D He Ellipticity Sweep: EPS_LIST=${EPS_LIST}"
+echo "[Step 1] Full Correlated 6D Velocity-Gauge He Ellipticity Sweep: EPS_LIST=${EPS_LIST}"
 for EPS in $EPS_LIST; do
   TAG="${EPS/./}"
-  JOUT="${OUT}/he6d_112ch_I090_full_eps${TAG}.json"
-  COUT="${OUT}/he6d_112ch_I090_full_eps${TAG}.csv"
+  JOUT="${OUT}/he6d_vel_112ch_I090_full_eps${TAG}.json"
+  COUT="${OUT}/he6d_vel_112ch_I090_full_eps${TAG}.csv"
   if [[ -s "$JOUT" && -s "$COUT" ]]; then
     echo "  [eps=${EPS}] Already completed; skipping."
     continue
   fi
-  echo "  [eps=${EPS}] Running Full 6D He (112ch, 22.5M unk)..."
+  echo "  [eps=${EPS}] Running Full 6D Velocity-Gauge He (112ch, 22.5M unk)..."
   "${HMPI_CMD[@]}" "${COMMON_6D[@]}" --vee-scale 1.0 --ellipticity "${EPS}" \
     --load-ckpt "$GS_FULL" --trace-csv "$COUT" > "$JOUT"
-  grep -E '"ellipticity"|"real_wall_ms"|"final_norm"|"final_s_vn"|"final_p_ii"|"final_exch_residual"' "$JOUT"
+  grep -E '"gauge"|"ellipticity"|"real_wall_ms"|"final_norm"|"final_s_vn"|"final_p_ii"|"final_exch_residual"' "$JOUT"
 done
 
-# Step 2: Uncorrelated V_ee=0 Controls at key ellipticities (0.00, 0.20, 0.40)
-if [[ "${RUN_CONTROLS:-1}" == "1" ]]; then
-  echo "[Step 2] Uncorrelated V_ee=0 6D Controls (eps=0.00, 0.20, 0.40)..."
-  for EPS in 0.00 0.20 0.40; do
+# Step 2 (opt-in): Uncorrelated V_ee=0 Controls
+if [[ "${RUN_VEE0_CONTROLS:-0}" == "1" ]]; then
+  echo "[Step 2] Uncorrelated V_ee=0 6D Velocity-Gauge Controls..."
+  for EPS in ${VEE0_EPS_LIST:-0.00 0.20 0.40}; do
     TAG="${EPS/./}"
-    JOUT="${OUT}/he6d_112ch_I090_vee0_eps${TAG}.json"
-    COUT="${OUT}/he6d_112ch_I090_vee0_eps${TAG}.csv"
+    JOUT="${OUT}/he6d_vel_112ch_I090_vee0_eps${TAG}.json"
+    COUT="${OUT}/he6d_vel_112ch_I090_vee0_eps${TAG}.csv"
     if [[ -s "$JOUT" && -s "$COUT" ]]; then
       echo "  [V_ee=0 eps=${EPS}] Already completed; skipping."
       continue
     fi
     "${HMPI_CMD[@]}" "${COMMON_6D[@]}" --vee-scale 0.0 --ellipticity "${EPS}" \
       --load-ckpt "$GS_VEE0" --trace-csv "$COUT" > "$JOUT"
-    grep -E '"ellipticity"|"real_wall_ms"|"final_norm"|"final_s_vn"' "$JOUT"
+    grep -E '"gauge"|"ellipticity"|"real_wall_ms"|"final_norm"|"final_s_vn"' "$JOUT"
   done
+fi
 
+# Step 3 (disabled by default on multi-node jobs so 1,100+ cores never sit idle!)
+if [[ "${RUN_1E_BENCH:-0}" == "1" ]]; then
   echo "[Step 3] Matching 3D Tong-Lin SAE He Benchmark on identical Nr=448, dr=0.16 grid..."
   for EPS in $EPS_LIST; do
     TAG="${EPS/./}"

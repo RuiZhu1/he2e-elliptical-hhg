@@ -21,7 +21,7 @@ using namespace lineshine;
 void print_usage() {
   std::cerr << "Usage: qprop2e_ellip [options]\n"
             << "  --Nr N --dr H --Z Z --S 0|1 --lmax L --Lmax L --Mmax M --Kmax K\n"
-            << "  --pol-mode ellip_xy|linear_z --ellipticity EPS\n"
+            << "  --pol-mode ellip_xy|linear_z --gauge velocity|length --ellipticity EPS\n"
             << "  --imag-width W --imag-vmax V --imag-order P\n"
             << "  --pulse sin2|trapezoid --omega W --E0 E --cycles NC --ramp NR --cep PHI\n"
             << "  --omega2 W2 --E02 E2 --ellip2 EPS2 --cep2 PHI2\n"
@@ -36,6 +36,12 @@ PolMode2e parse_pol_mode(const std::string& s) {
   if (s == "ellip_xy") return PolMode2e::ELLIP_XY;
   if (s == "linear_z") return PolMode2e::LINEAR_Z;
   throw std::invalid_argument("Unknown --pol-mode: " + s);
+}
+
+Gauge2e parse_gauge(const std::string& s) {
+  if (s == "velocity" || s == "vel") return Gauge2e::VELOCITY;
+  if (s == "length" || s == "len") return Gauge2e::LENGTH;
+  throw std::invalid_argument("Unknown --gauge: " + s);
 }
 
 RadialMode parse_radial_mode(const std::string& s) {
@@ -75,10 +81,11 @@ void write_trace_csv(const std::string& trace_csv,
 
   std::ofstream ofs(trace_csv, std::ios::trunc);
   ofs << std::setprecision(16);
-  ofs << "t,ex,ey,ez,norm,p_init,exch_residual,dip_x,dip_y,dip_z,acc_x,acc_y,acc_z,purity,s_lin,s_vn,p_bb,p_bi,p_ii\n";
+  ofs << "t,ax,ay,az,ex,ey,ez,norm,p_init,exch_residual,dip_x,dip_y,dip_z,acc_x,acc_y,acc_z,purity,s_lin,s_vn,p_bb,p_bi,p_ii\n";
   for (const auto& l : kept) ofs << l << "\n";
   for (const auto& s : samples) {
-    ofs << s.t << "," << s.ex << "," << s.ey << "," << s.ez << ","
+    ofs << s.t << "," << s.ax << "," << s.ay << "," << s.az << ","
+        << s.ex << "," << s.ey << "," << s.ez << ","
         << s.norm << "," << s.p_init << "," << s.exch_residual << ","
         << s.dip_x << "," << s.dip_y << "," << s.dip_z << ","
         << s.acc_x << "," << s.acc_y << "," << s.acc_z << ","
@@ -144,6 +151,7 @@ int main(int argc, char** argv) {
     else if (arg == "--Mmax") cfg.Mmax = std::stoi(need_val(arg));
     else if (arg == "--Kmax") cfg.Kmax = std::stoi(need_val(arg));
     else if (arg == "--pol-mode") cfg.pol_mode = parse_pol_mode(need_val(arg));
+    else if (arg == "--gauge") cfg.gauge = parse_gauge(need_val(arg));
     else if (arg == "--ellipticity") cfg.ellipticity = std::stod(need_val(arg));
     else if (arg == "--imag-width") cfg.imag_width = std::stod(need_val(arg));
     else if (arg == "--imag-vmax") cfg.imag_vmax = std::stod(need_val(arg));
@@ -299,6 +307,7 @@ int main(int argc, char** argv) {
       std::cout << std::setprecision(16);
       std::cout << "{\n"
                 << "  \"pol_mode\": \"" << to_string(cfg.pol_mode) << "\",\n"
+                << "  \"gauge\": \"" << to_string(cfg.gauge) << "\",\n"
                 << "  \"Nr\": " << cfg.Nr << ",\n"
                 << "  \"dr\": " << cfg.dr << ",\n"
                 << "  \"Z\": " << cfg.Z << ",\n"

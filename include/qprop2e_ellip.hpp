@@ -23,6 +23,15 @@ inline const char* to_string(PolMode2e m) {
   return (m == PolMode2e::LINEAR_Z) ? "linear_z" : "ellip_xy";
 }
 
+enum class Gauge2e : int {
+  VELOCITY = 0, // Exact 6D velocity gauge A(t).(p1+p2) (default: eliminates large-r [X,Y] truncation artifacts!)
+  LENGTH = 1    // Exact 6D length gauge (r1+r2).E(t) (reference / linear comparison)
+};
+
+inline const char* to_string(Gauge2e g) {
+  return (g == Gauge2e::LENGTH) ? "length" : "velocity";
+}
+
 enum class VeeMode {
   LOW_MEM = 0, // O(1)-in-Nr block-(L,M) Horner + Chebyshev/Jacobi with shared M-independent W^(k)
   FULL_TABLE = 1
@@ -143,6 +152,7 @@ struct Qprop2eEllipConfig {
   int Mmax = -1;                  // max |M_L| (-1 => Lmax; exact SO(3) when Mmax == Lmax)
   int Kmax = -1;                  // max multipole order (-1 => 2*lmax)
   PolMode2e pol_mode = PolMode2e::ELLIP_XY;
+  Gauge2e gauge = Gauge2e::VELOCITY;
 
   double imag_width = 0.0;
   double imag_vmax = 6.0;
@@ -186,6 +196,9 @@ struct Qprop2eEllipConfig {
 
 struct Qprop2eEllipSample {
   double t = 0.0;
+  double ax = 0.0;
+  double ay = 0.0;
+  double az = 0.0;
   double ex = 0.0;
   double ey = 0.0;
   double ez = 0.0;
@@ -270,6 +283,10 @@ class Qprop2eEllipSolver {
   double field_free_energy() const;
   double run_imaginary_time(std::size_t steps, double imag_dt);
 
+  /// Evaluate vector potential (Ax, Ay, Az) and electric field (Ex, Ey, Ez) at time t.
+  void eval_vecpot_and_field(double t, double& ax, double& ay, double& az,
+                             double& ex, double& ey, double& ez) const;
+
   /// Evaluate electric field vector (Ex, Ey, Ez) at time t.
   void eval_field(double t, double& ex, double& ey, double& ez) const;
 
@@ -308,16 +325,29 @@ class Qprop2eEllipSolver {
     std::vector<cplx> acc;
   };
 
+  struct L1MixBlock2e {
+    int l_fixed = 0;
+    std::vector<std::size_t> chan_idx; // channel indices with l1 == l_fixed (for e2 mix)
+    std::vector<int> chan_M;           // M_L of each channel in this block
+    std::vector<double> evals;         // real eigenvalues of X2 (or Z2) on this block
+    std::vector<double> Q;             // real orthogonal eigenvectors Q[p * sz + k] (row p, mode k)
+  };
+
   void setup_domain_partition();
   void build_channels();
   void precompute_multipole_and_dipole();
+  void precompute_velocity_gauge_blocks();
   void transpose_slab(const std::vector<cplx>& src, std::vector<cplx>& dst) const;
   void eval_block_vee_matrix(std::size_t blk_idx, std::size_t i1, std::size_t i2, double* out_V) const;
   void apply_vee_half(bool imag_time, double dt_half);
   void apply_dipole_half(double ex, double ey, double ez, double dt_half);
+  void apply_vel_ang_half(double ax, double ay, double az, double dt_half);
+  void apply_vel_mix_on_slab(std::vector<cplx>& slab, bool is_e1_on_transposed,
+                             double ax, double ay, double az, double dt_sub);
   void apply_radial_r1_sweep(cplx alpha);
   void apply_radial_r2_sweep(cplx alpha);
   void apply_radial_r1r2_symmetric(cplx alpha);
+  void apply_radial_r1r2_velocity(cplx alpha, double ax, double ay, double az, double dt_full);
   void build_rdm_sector_slab(int sector_idx,
                              int& out_mult,
                              std::size_t& nmu1_act,
@@ -356,6 +386,21 @@ class Qprop2eEllipSolver {
   std::vector<std::int8_t> dip_q_type_;
   std::vector<double> dip_d1_val_;
   std::vector<double> dip_d2_val_;
+
+  // Velocity-gauge angular 1/r skew-symmetric CSR coefficients:
+  //   ang_g1_val_[p] = 0.5 * (l1_b*(l1_b+1) - l1_a*(l1_a+1)) * dip_d1_val_[p]
+  //   ang_g2_val_[p] = 0.5 * (l2_b*(l2_b+1) - l2_a*(l2_a+1)) * dip_d2_val_[p]
+  //   H_ang = (-i) * [ (1/r1) * M_g1 + (1/r2) * M_g2 ]  (strictly Hermitian!)
+  std::vector<double> ang_g1_val_;
+  std::vector<double> ang_g2_val_;
+  double ang_g1_max_ = 0.0;
+  double ang_g2_max_ = 0.0;
+
+  // Velocity-gauge radial-derivative blocks grouped by fixed l1 (conserved by e2 operator!)
+  // Because M2(t) = |A| * exp(-i theta L_z) * X2 * exp(+i theta L_z), X2 is diagonalized ONCE at t=0!
+  std::vector<L1MixBlock2e> mix_blocks_;
+  std::size_t max_mix_block_ = 1;
+  mutable std::vector<std::vector<cplx>> mix_buf_pool_;
 
   // Sparse CSR for lower-M half ONLY (q_type == +1 for ELLIP_XY, or upper-tri for LINEAR_Z)
   // used for O(N_chan) fast observable evaluation <x>, <y>, <acc_x>, <acc_y>!

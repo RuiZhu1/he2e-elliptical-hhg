@@ -267,6 +267,9 @@ Qprop2eEllipSolver::Qprop2eEllipSolver(const Qprop2eEllipConfig& cfg, const Comm
   setup_domain_partition();
   build_channels();
   precompute_multipole_and_dipole();
+  if (cfg_.gauge == Gauge2e::VELOCITY) {
+    precompute_velocity_gauge_blocks();
+  }
 
   const std::size_t Nr = cfg_.Nr;
   const std::size_t n_l = static_cast<std::size_t>(cfg_.lmax + 1);
@@ -303,6 +306,9 @@ Qprop2eEllipSolver::Qprop2eEllipSolver(const Qprop2eEllipConfig& cfg, const Comm
   for (auto& s : scr_pool_) s.ensure(Nr);
   vec_pool_.assign(n_t, std::vector<cplx>(4 * channels_.size(), cplx(0.0, 0.0)));
   dip_bessel_tbl_.resize(2 * Nr);
+  if (cfg_.gauge == Gauge2e::VELOCITY) {
+    mix_buf_pool_.assign(n_t, std::vector<cplx>(2 * max_mix_block_ * Nr, cplx(0.0, 0.0)));
+  }
 
   vee_pool_.resize(n_t);
   for (auto& vs : vee_pool_) {
@@ -637,6 +643,90 @@ void Qprop2eEllipSolver::precompute_multipole_and_dipole() {
     }
     dip_row_ptr_[a + 1] = dip_col_idx_.size();
     obs_row_ptr_[a + 1] = obs_col_idx_.size();
+  }
+}
+
+void Qprop2eEllipSolver::precompute_velocity_gauge_blocks() {
+  const std::size_t n_chan = channels_.size();
+  const std::size_t nnz = dip_col_idx_.size();
+  ang_g1_val_.assign(nnz, 0.0);
+  ang_g2_val_.assign(nnz, 0.0);
+  ang_g1_max_ = 0.0;
+  ang_g2_max_ = 0.0;
+
+  const double pref = (cfg_.pol_mode == PolMode2e::LINEAR_Z) ? 1.0 : 0.70710678118654752440;
+  for (std::size_t a = 0; a < n_chan; ++a) {
+    const int l1a = channels_[a].l1;
+    const int l2a = channels_[a].l2;
+    double r1_sum = 0.0, r2_sum = 0.0;
+    for (std::size_t p = dip_row_ptr_[a]; p < dip_row_ptr_[a + 1]; ++p) {
+      const std::size_t b = dip_col_idx_[p];
+      const int l1b = channels_[b].l1;
+      const int l2b = channels_[b].l2;
+      const double dl1 = 0.5 * static_cast<double>(l1b * (l1b + 1) - l1a * (l1a + 1));
+      const double dl2 = 0.5 * static_cast<double>(l2b * (l2b + 1) - l2a * (l2a + 1));
+      ang_g1_val_[p] = dl1 * dip_d1_val_[p];
+      ang_g2_val_[p] = dl2 * dip_d2_val_[p];
+      r1_sum += std::abs(ang_g1_val_[p]) * pref;
+      r2_sum += std::abs(ang_g2_val_[p]) * pref;
+    }
+    if (r1_sum > ang_g1_max_) ang_g1_max_ = r1_sum;
+    if (r2_sum > ang_g2_max_) ang_g2_max_ = r2_sum;
+  }
+
+  // Group channels by fixed l1 (strictly conserved by electron-2 operator X2 / Z2)
+  // and diagonalize real symmetric X2 (or Z2) ONCE at construction!
+  mix_blocks_.clear();
+  max_mix_block_ = 1;
+  std::vector<int> chan_to_local(n_chan, -1);
+
+  for (int l1 = 0; l1 <= cfg_.lmax; ++l1) {
+    L1MixBlock2e blk;
+    blk.l_fixed = l1;
+    for (std::size_t a = 0; a < n_chan; ++a) {
+      if (channels_[a].l1 == l1) {
+        chan_to_local[a] = static_cast<int>(blk.chan_idx.size());
+        blk.chan_idx.push_back(a);
+        blk.chan_M.push_back(channels_[a].M);
+      } else {
+        chan_to_local[a] = -1;
+      }
+    }
+    const std::size_t sz = blk.chan_idx.size();
+    if (sz == 0) continue;
+
+    std::vector<double> X2(sz * sz, 0.0);
+    for (std::size_t p = 0; p < sz; ++p) {
+      const std::size_t a = blk.chan_idx[p];
+      for (std::size_t k = dip_row_ptr_[a]; k < dip_row_ptr_[a + 1]; ++k) {
+        const double d2 = dip_d2_val_[k];
+        if (d2 == 0.0) continue;
+        const int q = chan_to_local[dip_col_idx_[k]];
+        if (q >= 0) {
+          X2[p * sz + static_cast<std::size_t>(q)] = pref * d2;
+        }
+      }
+    }
+    jacobi_symmetric_eigen(static_cast<int>(sz), X2, blk.evals, blk.Q, 120);
+    // Two-pass Modified Gram-Schmidt polish on Q columns for machine-precision unitarity
+    // across tens of thousands of time steps (zero runtime cost: done once at startup).
+    for (int pass = 0; pass < 2; ++pass) {
+      for (std::size_t k = 0; k < sz; ++k) {
+        for (std::size_t j = 0; j < k; ++j) {
+          double dot = 0.0;
+          for (std::size_t p = 0; p < sz; ++p) dot += blk.Q[p * sz + j] * blk.Q[p * sz + k];
+          for (std::size_t p = 0; p < sz; ++p) blk.Q[p * sz + k] -= dot * blk.Q[p * sz + j];
+        }
+        double nrm = 0.0;
+        for (std::size_t p = 0; p < sz; ++p) nrm += blk.Q[p * sz + k] * blk.Q[p * sz + k];
+        if (nrm > 0.0) {
+          const double inv = 1.0 / std::sqrt(nrm);
+          for (std::size_t p = 0; p < sz; ++p) blk.Q[p * sz + k] *= inv;
+        }
+      }
+    }
+    if (sz > max_mix_block_) max_mix_block_ = sz;
+    mix_blocks_.push_back(std::move(blk));
   }
 }
 
@@ -1263,6 +1353,279 @@ void Qprop2eEllipSolver::apply_dipole_half(double ex, double ey, double ez, doub
 }
 
 // ============================================================================
+// Exact 6D Velocity-Gauge Propagators: H_ang (1/r sparse Cheb) & H_mix (d/dr)
+// ============================================================================
+
+LINESHINE_NO_SLP
+void Qprop2eEllipSolver::apply_vel_ang_half(double ax, double ay, double az, double dt_half) {
+  const std::size_t Nr = cfg_.Nr;
+  const std::size_t n_pts = local_Nr_ * Nr;
+  const std::size_t n_chan = channels_.size();
+  if (dt_half == 0.0 || n_chan <= 1 || n_pts == 0) return;
+
+  const bool is_lin_z = (cfg_.pol_mode == PolMode2e::LINEAR_Z);
+  const double amag = is_lin_z ? std::abs(az) : std::hypot(ax, ay);
+  if (amag < 1e-18 || (ang_g1_max_ == 0.0 && ang_g2_max_ == 0.0)) return;
+
+  constexpr double inv_sqrt2 = 0.70710678118654752440;
+  const double ar_unit = is_lin_z ? ((az >= 0.0) ? 1.0 : -1.0) : (ax * inv_sqrt2 / amag);
+  const double ai_unit = is_lin_z ? 0.0 : (ay * inv_sqrt2 / amag);
+  const double dt_sgn = (dt_half >= 0.0) ? 1.0 : -1.0;
+  const double abs_dt_a = std::abs(dt_half) * amag;
+
+  const std::size_t stride = n_pts;
+  const int nthreads = std::max(1, cfg_.num_threads);
+  const std::size_t* row_ptr = dip_row_ptr_.data();
+  const std::size_t* col_idx = dip_col_idx_.data();
+  const std::int8_t* q_type = dip_q_type_.data();
+  const double* g1_val = ang_g1_val_.data();
+  const double* g2_val = ang_g2_val_.data();
+
+#ifdef _OPENMP
+#pragma omp parallel num_threads(nthreads) if (nthreads > 1)
+#endif
+  {
+#ifdef _OPENMP
+    const int tid = (nthreads > 1) ? omp_get_thread_num() : 0;
+#else
+    const int tid = 0;
+#endif
+    cplx* base = vec_pool_[static_cast<std::size_t>(tid)].data();
+    std::vector<double> jm_dyn;
+
+#ifdef _OPENMP
+#pragma omp for schedule(static)
+#endif
+    for (std::size_t idx = 0; idx < n_pts; ++idx) {
+      const std::size_t i1 = i1_start_ + idx / Nr;
+      const std::size_t i2 = idx % Nr;
+      const double r1 = static_cast<double>(i1 + 1) * cfg_.dr;
+      const double r2 = static_cast<double>(i2 + 1) * cfg_.dr;
+      const double g_sum = ang_g1_max_ / r1 + ang_g2_max_ / r2;
+      const double R_ang = abs_dt_a * g_sum;
+      if (R_ang <= 1e-16) continue;
+
+      cplx* t_prev = base;
+      cplx* t_curr = base + n_chan;
+      cplx* t_next = base + 2 * n_chan;
+      cplx* acc = base + 3 * n_chan;
+
+      bool non_zero = false;
+      for (std::size_t a = 0; a < n_chan; ++a) {
+        const cplx val = phi_[a * stride + idx];
+        t_prev[a] = val;
+        if (val.real() != 0.0 || val.imag() != 0.0) non_zero = true;
+      }
+      if (!non_zero) continue;
+
+      double jm_small[32];
+      const double* jm_ptr = nullptr;
+      std::size_t n_ord = 0;
+      if (R_ang <= 1.0) {
+        jm_small[0] = bessel_j_unit(0, R_ang);
+        n_ord = 1;
+        for (int m = 1; m <= 28; ++m) {
+          const double jm = bessel_j_unit(m, R_ang);
+          jm_small[n_ord++] = jm;
+          if (2.0 * std::abs(jm) < 2.5e-16) break;
+        }
+        jm_ptr = jm_small;
+      } else {
+        bessel_j_all(R_ang, jm_dyn, 2.5e-16);
+        jm_ptr = jm_dyn.data();
+        n_ord = jm_dyn.size();
+      }
+      if (n_ord <= 1) continue;
+
+      const double inv_g = dt_sgn / g_sum;
+      const double w1 = inv_g / r1;
+      const double w2 = inv_g / r2;
+
+      // T_1 = Htilde_ang * T_0, where (H_ang)_{ab} = (-i) * (ar + i*ai) = +ai - i*ar
+      for (std::size_t a = 0; a < n_chan; ++a) {
+        double sr = 0.0, si = 0.0;
+        const std::size_t p0 = row_ptr[a];
+        const std::size_t p1 = row_ptr[a + 1];
+        for (std::size_t p = p0; p < p1; ++p) {
+          const double sc = w1 * g1_val[p] + w2 * g2_val[p];
+          if (sc == 0.0) continue;
+          const cplx v = t_prev[col_idx[p]];
+          const double hr = sc * static_cast<double>(q_type[p]) * ai_unit;
+          const double hi = -sc * ar_unit;
+          sr += hr * v.real() - hi * v.imag();
+          si += hr * v.imag() + hi * v.real();
+        }
+        t_curr[a] = cplx(sr, si);
+      }
+
+      const double j0 = jm_ptr[0];
+      const double j1 = 2.0 * jm_ptr[1];
+      for (std::size_t a = 0; a < n_chan; ++a) {
+        acc[a] = cplx(j0 * t_prev[a].real() + j1 * t_curr[a].imag(),
+                      j0 * t_prev[a].imag() - j1 * t_curr[a].real());
+      }
+
+      for (std::size_t m = 2; m < n_ord; ++m) {
+        const double jm2 = 2.0 * jm_ptr[m];
+        const unsigned m4 = static_cast<unsigned>(m & 3u);
+        for (std::size_t a = 0; a < n_chan; ++a) {
+          double sr = 0.0, si = 0.0;
+          const std::size_t p0 = row_ptr[a];
+          const std::size_t p1 = row_ptr[a + 1];
+          for (std::size_t p = p0; p < p1; ++p) {
+            const double sc = w1 * g1_val[p] + w2 * g2_val[p];
+            if (sc == 0.0) continue;
+            const cplx v = t_curr[col_idx[p]];
+            const double hr = sc * static_cast<double>(q_type[p]) * ai_unit;
+            const double hi = -sc * ar_unit;
+            sr += hr * v.real() - hi * v.imag();
+            si += hr * v.imag() + hi * v.real();
+          }
+          const double tnr = 2.0 * sr - t_prev[a].real();
+          const double tni = 2.0 * si - t_prev[a].imag();
+          t_next[a] = cplx(tnr, tni);
+          switch (m4) {
+            case 0u: acc[a] = cplx(acc[a].real() + jm2 * tnr, acc[a].imag() + jm2 * tni); break;
+            case 1u: acc[a] = cplx(acc[a].real() + jm2 * tni, acc[a].imag() - jm2 * tnr); break;
+            case 2u: acc[a] = cplx(acc[a].real() - jm2 * tnr, acc[a].imag() - jm2 * tni); break;
+            default: acc[a] = cplx(acc[a].real() - jm2 * tni, acc[a].imag() + jm2 * tnr); break;
+          }
+        }
+        cplx* tmp = t_prev;
+        t_prev = t_curr;
+        t_curr = t_next;
+        t_next = tmp;
+      }
+
+      for (std::size_t a = 0; a < n_chan; ++a) {
+        phi_[a * stride + idx] = acc[a];
+      }
+    }
+  }
+}
+
+LINESHINE_NO_SLP
+void Qprop2eEllipSolver::apply_vel_mix_on_slab(std::vector<cplx>& slab,
+                                               bool is_e1_on_transposed,
+                                               double ax, double ay, double az,
+                                               double dt_sub) {
+  const std::size_t Nr = cfg_.Nr;
+  if (local_Nr_ == 0 || dt_sub == 0.0 || mix_blocks_.empty()) return;
+
+  const bool is_lin_z = (cfg_.pol_mode == PolMode2e::LINEAR_Z);
+  const double a_signed = is_lin_z ? az : std::hypot(ax, ay);
+  if (std::abs(a_signed) < 1e-18) return;
+  const double theta = is_lin_z ? 0.0 : std::atan2(ay, ax);
+
+  const std::size_t stride = local_Nr_ * Nr;
+  const std::size_t n_blks = mix_blocks_.size();
+  const std::size_t total_jobs = n_blks * local_Nr_;
+  const int nthreads = std::max(1, cfg_.num_threads);
+
+  // Precompute per-block phase factors rot_p = sgn * exp(+i * M_p * theta)
+  std::vector<std::vector<double>> cos_rot(n_blks), sin_rot(n_blks);
+  std::vector<std::vector<std::size_t>> eff_chan(n_blks);
+  for (std::size_t bi = 0; bi < n_blks; ++bi) {
+    const auto& blk = mix_blocks_[bi];
+    const std::size_t sz = blk.chan_idx.size();
+    cos_rot[bi].resize(sz);
+    sin_rot[bi].resize(sz);
+    eff_chan[bi].resize(sz);
+    for (std::size_t p = 0; p < sz; ++p) {
+      const std::size_t a = blk.chan_idx[p];
+      eff_chan[bi][p] = is_e1_on_transposed ? static_cast<std::size_t>(swap_idx_[a]) : a;
+      const double sgn = is_e1_on_transposed ? swap_sign_[a] : 1.0;
+      const double ang = static_cast<double>(blk.chan_M[p]) * theta;
+      cos_rot[bi][p] = sgn * std::cos(ang);
+      sin_rot[bi][p] = sgn * std::sin(ang);
+    }
+  }
+
+#ifdef _OPENMP
+#pragma omp parallel num_threads(nthreads) if (nthreads > 1)
+#endif
+  {
+#ifdef _OPENMP
+    const int tid = (nthreads > 1) ? omp_get_thread_num() : 0;
+#else
+    const int tid = 0;
+#endif
+    auto& scr = scr_pool_[static_cast<std::size_t>(tid)];
+    cplx* buf = mix_buf_pool_[static_cast<std::size_t>(tid)].data();
+    cplx* rot_buf = buf;
+    cplx* mode_buf = buf + max_mix_block_ * Nr;
+
+#ifdef _OPENMP
+#pragma omp for schedule(dynamic, 1)
+#endif
+    for (std::size_t job = 0; job < total_jobs; ++job) {
+      const std::size_t bi = job / local_Nr_;
+      const std::size_t u = job % local_Nr_;
+      const auto& blk = mix_blocks_[bi];
+      const std::size_t sz = blk.chan_idx.size();
+      const double* Q = blk.Q.data();
+      const double* evals = blk.evals.data();
+      const double* cr = cos_rot[bi].data();
+      const double* si = sin_rot[bi].data();
+      const std::size_t* ch_ids = eff_chan[bi].data();
+
+      // 1. Gather & phase-rotate: rot_buf[p, i] = sgn * exp(+i M_p theta) * slab[c, u, i]
+      bool any_nz = false;
+      for (std::size_t p = 0; p < sz; ++p) {
+        const cplx* src = &slab[ch_ids[p] * stride + u * Nr];
+        cplx* dst = &rot_buf[p * Nr];
+        const double c = cr[p], s = si[p];
+        for (std::size_t i = 0; i < Nr; ++i) {
+          const double xr = src[i].real(), xi = src[i].imag();
+          if (xr != 0.0 || xi != 0.0) any_nz = true;
+          dst[i] = cplx(c * xr - s * xi, c * xi + s * xr);
+        }
+      }
+      if (!any_nz) continue;
+
+      // 2. Transform to real X2 eigenbasis: mode_buf[k, i] = sum_p Q[p*sz + k] * rot_buf[p, i]
+      for (std::size_t k = 0; k < sz; ++k) {
+        cplx* mk = &mode_buf[k * Nr];
+        std::fill(mk, mk + Nr, cplx(0.0, 0.0));
+        for (std::size_t p = 0; p < sz; ++p) {
+          const double qpk = Q[p * sz + k];
+          if (qpk == 0.0) continue;
+          const cplx* rp = &rot_buf[p * Nr];
+          for (std::size_t i = 0; i < Nr; ++i) {
+            mk[i] = cplx(mk[i].real() + qpk * rp[i].real(),
+                         mk[i].imag() + qpk * rp[i].imag());
+          }
+        }
+        // 3. Exact 4th-order unitary Simpson CN for exp(-i dt_sub * (a_signed*evals[k]) * (-i d/dr))
+        const double lam = evals[k];
+        if (std::abs(lam) > 1e-14) {
+          const double c_step = 0.5 * dt_sub * a_signed * lam;
+          apply_simpson_d1_cn(Nr, cfg_.dr, c_step, mk, scr);
+        }
+      }
+
+      // 4. Inverse transform & inverse phase rotation back to slab
+      for (std::size_t p = 0; p < sz; ++p) {
+        cplx* dst = &slab[ch_ids[p] * stride + u * Nr];
+        const double c = cr[p], s = si[p];
+        const double* qrow = &Q[p * sz];
+        for (std::size_t i = 0; i < Nr; ++i) {
+          double yr = 0.0, yi = 0.0;
+          for (std::size_t k = 0; k < sz; ++k) {
+            const double qpk = qrow[k];
+            const cplx mki = mode_buf[k * Nr + i];
+            yr += qpk * mki.real();
+            yi += qpk * mki.imag();
+          }
+          // multiply by sgn * exp(-i M_p theta) = (c - i*s)
+          dst[i] = cplx(c * yr + s * yi, c * yi - s * yr);
+        }
+      }
+    }
+  }
+}
+
+// ============================================================================
 // Radial Sweeps (Exact Single-Transpose Exchange-Symmetry ADI & Reference)
 // ============================================================================
 
@@ -1410,6 +1773,98 @@ void Qprop2eEllipSolver::apply_radial_r1r2_symmetric(cplx alpha) {
   }
 }
 
+void Qprop2eEllipSolver::apply_radial_r1r2_velocity(cplx alpha, double ax, double ay,
+                                                    double az, double dt_full) {
+  const std::size_t Nr = cfg_.Nr;
+  const std::size_t n_chan = channels_.size();
+  const std::size_t stride = local_Nr_ * Nr;
+  const double* pimag = (cfg_.imag_width > 0.0 && alpha.imag() != 0.0) ? pot1e_imag_.data() : nullptr;
+  const int nthreads = std::max(1, cfg_.num_threads);
+  const double half_dt = 0.5 * dt_full;
+
+  const auto t0 = std::chrono::steady_clock::now();
+  // Electron-2 symmetric Strang on phi_: mix(dt/2) -> rad(dt) -> mix(dt/2)
+  apply_vel_mix_on_slab(phi_, false, ax, ay, az, half_dt);
+  if (local_Nr_ > 0) {
+    auto& pool = scr_pool_;
+#ifdef _OPENMP
+#pragma omp parallel for num_threads(nthreads) collapse(2) schedule(static) if (nthreads > 1)
+#endif
+    for (std::size_t a = 0; a < n_chan; ++a) {
+      for (std::size_t u1 = 0; u1 < local_Nr_; ++u1) {
+#ifdef _OPENMP
+        const int tid = (nthreads > 1) ? omp_get_thread_num() : 0;
+#else
+        const int tid = 0;
+#endif
+        const int l2 = channels_[a].l2;
+        apply_numerov_radial_cn(Nr, cfg_.dr, l2, cfg_.Z, alpha,
+                                &pot1e_real_[static_cast<std::size_t>(l2) * Nr], pimag,
+                                &phi_[a * stride + u1 * Nr], pool[static_cast<std::size_t>(tid)]);
+      }
+    }
+  }
+  apply_vel_mix_on_slab(phi_, false, ax, ay, az, half_dt);
+  const auto t1 = std::chrono::steady_clock::now();
+
+  transpose_slab(phi_, phi_T_);
+  const auto t2 = std::chrono::steady_clock::now();
+
+  // Electron-1 symmetric Strang on phi_T_: mix(dt/2) -> rad(dt) -> mix(dt/2)
+  apply_vel_mix_on_slab(phi_T_, true, ax, ay, az, half_dt);
+  if (local_Nr_ > 0) {
+    auto& pool = scr_pool_;
+#ifdef _OPENMP
+#pragma omp parallel for num_threads(nthreads) collapse(2) schedule(static) if (nthreads > 1)
+#endif
+    for (std::size_t a = 0; a < n_chan; ++a) {
+      for (std::size_t u2 = 0; u2 < local_Nr_; ++u2) {
+#ifdef _OPENMP
+        const int tid = (nthreads > 1) ? omp_get_thread_num() : 0;
+#else
+        const int tid = 0;
+#endif
+        const int l1 = channels_[a].l1;
+        apply_numerov_radial_cn(Nr, cfg_.dr, l1, cfg_.Z, alpha,
+                                &pot1e_real_[static_cast<std::size_t>(l1) * Nr], pimag,
+                                &phi_T_[a * stride + u2 * Nr], pool[static_cast<std::size_t>(tid)]);
+      }
+    }
+  }
+  apply_vel_mix_on_slab(phi_T_, true, ax, ay, az, half_dt);
+
+  if (cfg_.radial_mode == RadialMode::SYM_1TRANS) {
+    if (local_Nr_ > 0) {
+#ifdef _OPENMP
+#pragma omp parallel for num_threads(nthreads) schedule(static) if (nthreads > 1)
+#endif
+      for (std::size_t a = 0; a < n_chan; ++a) {
+        const std::size_t b = static_cast<std::size_t>(swap_idx_[a]);
+        const double sgn = swap_sign_[a];
+        const cplx* src_p = &phi_T_[b * stride];
+        cplx* dst_p = &phi_[a * stride];
+        if (sgn > 0.0) {
+          std::copy(src_p, src_p + stride, dst_p);
+        } else {
+          for (std::size_t k = 0; k < stride; ++k) dst_p[k] = -src_p[k];
+        }
+      }
+    }
+    const auto t3 = std::chrono::steady_clock::now();
+    prof_r2_ms_ += std::chrono::duration<double, std::milli>(t1 - t0).count();
+    prof_transpose_ms_ += std::chrono::duration<double, std::milli>(t2 - t1).count();
+    prof_r1_ms_ += std::chrono::duration<double, std::milli>(t3 - t2).count();
+  } else {
+    const auto t3 = std::chrono::steady_clock::now();
+    transpose_slab(phi_T_, phi_);
+    const auto t4 = std::chrono::steady_clock::now();
+    prof_r2_ms_ += std::chrono::duration<double, std::milli>(t1 - t0).count();
+    prof_transpose_ms_ += std::chrono::duration<double, std::milli>(t2 - t1).count() +
+                          std::chrono::duration<double, std::milli>(t4 - t3).count();
+    prof_r1_ms_ += std::chrono::duration<double, std::milli>(t3 - t2).count();
+  }
+}
+
 // ============================================================================
 // Energy, Field Evaluation, Propagation & 6D Observables / Entanglement
 // ============================================================================
@@ -1543,31 +1998,85 @@ double Qprop2eEllipSolver::run_imaginary_time(std::size_t steps, double imag_dt)
   return field_free_energy();
 }
 
-void Qprop2eEllipSolver::eval_field(double t, double& ex, double& ey, double& ez) const {
-  ex = 0.0;
-  ey = 0.0;
-  ez = 0.0;
+void Qprop2eEllipSolver::eval_vecpot_and_field(double t, double& ax, double& ay, double& az,
+                                               double& ex, double& ey, double& ez) const {
+  ax = ay = az = 0.0;
+  ex = ey = ez = 0.0;
   if ((cfg_.E0 == 0.0 && cfg_.E02 == 0.0) || cfg_.omega <= 0.0 || t < 0.0) return;
-  const double Tp = cfg_.n_cycles * (2.0 * PI / cfg_.omega);
+  const double w = cfg_.omega;
+  const double Tp = cfg_.n_cycles * (2.0 * PI / w);
   if (t > Tp) return;
 
   double env = 1.0;
+  double denv = 0.0;
   if (cfg_.pulse == Pulse2e::SIN2 || cfg_.n_ramp <= 0.0 || 2.0 * cfg_.n_ramp >= cfg_.n_cycles) {
-    const double s = std::sin(PI * t / Tp);
+    const double phi_env = PI * t / Tp;
+    const double s = std::sin(phi_env);
     env = s * s;
+    denv = (PI / Tp) * std::sin(2.0 * phi_env);
   } else {
-    const double Tramp = cfg_.n_ramp * (2.0 * PI / cfg_.omega);
+    const double Tramp = cfg_.n_ramp * (2.0 * PI / w);
     if (t < Tramp) {
-      const double s = std::sin(0.5 * PI * t / Tramp);
+      const double arg = 0.5 * PI * t / Tramp;
+      const double s = std::sin(arg);
       env = s * s;
+      denv = (0.5 * PI / Tramp) * std::sin(2.0 * arg);
     } else if (t > Tp - Tramp) {
-      const double s = std::sin(0.5 * PI * (Tp - t) / Tramp);
+      const double arg = 0.5 * PI * (Tp - t) / Tramp;
+      const double s = std::sin(arg);
       env = s * s;
+      denv = -(0.5 * PI / Tramp) * std::sin(2.0 * arg);
     }
   }
 
+  if (cfg_.gauge == Gauge2e::VELOCITY) {
+    // Exact zero-DC vector potential A(t) with E(t) = -dA/dt, bit-for-bit identical
+    // to qprop1e Mode 44 SIN2_ELLIP / TRAPEZOID_ELLIP (and SO(3)-consistent LINEAR_Z).
+    const double A0 = cfg_.E0 / w;
+    const double ph1 = w * t + cfg_.cep;
+    const double s1 = std::sin(ph1);
+    const double c1 = std::cos(ph1);
+
+    if (cfg_.pol_mode == PolMode2e::LINEAR_Z) {
+      az = -A0 * env * s1;
+      ez = +A0 * (denv * s1 + w * env * c1);
+      if (cfg_.E02 != 0.0 && cfg_.omega2 > 0.0) {
+        const double w2 = cfg_.omega2;
+        const double A02 = cfg_.E02 / w2;
+        const double ph2 = w2 * t + cfg_.cep2;
+        const double s2 = std::sin(ph2);
+        const double c2 = std::cos(ph2);
+        az += -A02 * env * s2;
+        ez += +A02 * (denv * s2 + w2 * env * c2);
+      }
+      return;
+    }
+
+    const double eps1 = cfg_.ellipticity;
+    const double inv_n1 = 1.0 / std::sqrt(1.0 + eps1 * eps1);
+    ax = -A0 * inv_n1 * env * s1;
+    ay = +A0 * inv_n1 * eps1 * env * c1;
+    ex = +A0 * inv_n1 * (denv * s1 + w * env * c1);
+    ey = -A0 * inv_n1 * eps1 * (denv * c1 - w * env * s1);
+    if (cfg_.E02 != 0.0 && cfg_.omega2 > 0.0) {
+      const double w2 = cfg_.omega2;
+      const double A02 = cfg_.E02 / w2;
+      const double eps2 = cfg_.ellipticity2;
+      const double inv_n2 = 1.0 / std::sqrt(1.0 + eps2 * eps2);
+      const double ph2 = w2 * t + cfg_.cep2;
+      const double s2 = std::sin(ph2);
+      const double c2 = std::cos(ph2);
+      ax += -A02 * inv_n2 * env * s2;
+      ay += +A02 * inv_n2 * eps2 * env * c2;
+      ex += +A02 * inv_n2 * (denv * s2 + w2 * env * c2);
+      ey += -A02 * inv_n2 * eps2 * (denv * c2 - w2 * env * s2);
+    }
+    return;
+  }
+
+  // Length gauge: E(t) defined directly with smooth envelope f(t)
   if (cfg_.pol_mode == PolMode2e::LINEAR_Z) {
-    double c = cfg_.E0 * std::cos(cfg_.omega * t + cfg_.cep);
+    double c = cfg_.E0 * std::cos(w * t + cfg_.cep);
     if (cfg_.E02 != 0.0 && cfg_.omega2 > 0.0) {
       c += cfg_.E02 * std::cos(cfg_.omega2 * t + cfg_.cep2);
     }
@@ -1577,7 +2086,7 @@ void Qprop2eEllipSolver::eval_field(double t, double& ex, double& ey, double& ez
 
   // Constant peak intensity I = E0^2 across all ellipticities (Antoine et al. 1996 Eqs. 13-14)
   const double norm1 = 1.0 / std::sqrt(1.0 + cfg_.ellipticity * cfg_.ellipticity);
-  const double ph1 = cfg_.omega * t + cfg_.cep;
+  const double ph1 = w * t + cfg_.cep;
   double cx = cfg_.E0 * norm1 * std::cos(ph1);
   double cy = cfg_.E0 * norm1 * cfg_.ellipticity * std::sin(ph1);
   if (cfg_.E02 != 0.0 && cfg_.omega2 > 0.0) {
@@ -1590,11 +2099,37 @@ void Qprop2eEllipSolver::eval_field(double t, double& ex, double& ey, double& ez
   ey = env * cy;
 }
 
+void Qprop2eEllipSolver::eval_field(double t, double& ex, double& ey, double& ez) const {
+  double ax = 0.0, ay = 0.0, az = 0.0;
+  eval_vecpot_and_field(t, ax, ay, az, ex, ey, ez);
+}
+
 void Qprop2eEllipSolver::step_real_time(double t, double dt) {
   const double half_dt = 0.5 * dt;
+  double ax_mid = 0.0, ay_mid = 0.0, az_mid = 0.0;
   double ex_mid = 0.0, ey_mid = 0.0, ez_mid = 0.0;
-  eval_field(t + half_dt, ex_mid, ey_mid, ez_mid);
+  eval_vecpot_and_field(t + half_dt, ax_mid, ay_mid, az_mid, ex_mid, ey_mid, ez_mid);
   const cplx alpha_half(0.0, 0.5 * dt);
+
+  if (cfg_.gauge == Gauge2e::VELOCITY) {
+    const auto c0 = std::chrono::steady_clock::now();
+    apply_vee_half(false, half_dt);
+    const auto c1 = std::chrono::steady_clock::now();
+    apply_vel_ang_half(ax_mid, ay_mid, az_mid, half_dt);
+    const auto c2 = std::chrono::steady_clock::now();
+    apply_radial_r1r2_velocity(alpha_half, ax_mid, ay_mid, az_mid, dt);
+    const auto c4b = std::chrono::steady_clock::now();
+    apply_vel_ang_half(ax_mid, ay_mid, az_mid, half_dt);
+    const auto c5 = std::chrono::steady_clock::now();
+    apply_vee_half(false, half_dt);
+    const auto c6 = std::chrono::steady_clock::now();
+
+    prof_vee_ms_ += std::chrono::duration<double, std::milli>(c1 - c0).count() +
+                    std::chrono::duration<double, std::milli>(c6 - c5).count();
+    prof_dipole_ms_ += std::chrono::duration<double, std::milli>(c2 - c1).count() +
+                       std::chrono::duration<double, std::milli>(c5 - c4b).count();
+    return;
+  }
 
   const auto c0 = std::chrono::steady_clock::now();
   apply_vee_half(false, half_dt);
@@ -1626,7 +2161,7 @@ LINESHINE_NO_SLP
 Qprop2eEllipSample Qprop2eEllipSolver::measure(double t, bool with_entanglement) const {
   Qprop2eEllipSample s;
   s.t = t;
-  eval_field(t, s.ex, s.ey, s.ez);
+  eval_vecpot_and_field(t, s.ax, s.ay, s.az, s.ex, s.ey, s.ez);
   s.norm = norm();
 
   const std::size_t Nr = cfg_.Nr;
