@@ -1,0 +1,10 @@
+bin/
+dist/
+lineshine_logs/
+results/lineshine_real/*.csv
+results/lineshine_real/*/*.csv
+results/lineshine_donau/
+*.ckpt
+*.ckpt.tmp
+__pycache__/
+*-rankfile

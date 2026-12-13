@@ -1,0 +1,34 @@
+{
+  "tests": {
+    "so3_invariance": {
+      "n_chan_6d": 40,
+      "n_chan_lin": 13,
+      "max_dip_diff": 5.800915303666443e-15,
+      "max_acc_diff": 1.0658141036401503e-14,
+      "max_dipy": 1.155566583483425e-15,
+      "max_accy": 1.37413756003164e-15,
+      "d_svn": 2.2280624335652144e-05
+    },
+    "chirality_symmetry": {
+      "max_dy_sig": 0.07024304212162474,
+      "max_dx_err": 8.798517470154366e-15,
+      "max_dy_err": 5.495603971894525e-15,
+      "d_svn_ch": 2.7755575615628914e-17
+    },
+    "unitarity_and_mpi": {
+      "max_unitarity_drift": 5.484501741648273e-14,
+      "final_exch_residual": 1.122643556792185e-15,
+      "sym1_vs_2trans": 1.2698175844150228e-15,
+      "mpi4_vs_1rank": 1.1705914015891494e-14
+    },
+    "gs_ckpt_expansion": {
+      "gs_n_chan": 3,
+      "max_dacc": 1.1095291352347658e-14
+    },
+    "vee0_unentangled": {
+      "final_s_vn": -5.062616992290842e-14,
+      "imag_final_energy": -4.050842599745714
+    }
+  },
+  "all_passed": true
+}
