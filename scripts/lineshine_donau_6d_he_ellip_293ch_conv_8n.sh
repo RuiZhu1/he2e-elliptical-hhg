@@ -87,9 +87,9 @@ fi
 COMMON_293=(
   ./bin/qprop2e_ellip_mpi --gauge velocity --Nr 448 --dr 0.16 --Z 2.0 --S 0 --lmax 4 --Lmax 6 --Mmax 6
   --pol-mode ellip_xy --imag-width 28.0 --imag-vmax 6.0 --imag-order 4
-  --pulse sin2 --omega 0.11390838 --E0 0.160141 --cycles 8 --dt 0.010
+  --pulse sin2 --omega 0.11390838 --E0 0.160141 --cycles 8 --dt 0.005
   --radial-mode sym_1trans --core-radius 10.0 --schmidt-k 16
-  --sample-every 4 --ent-every 250 --vn-every 500 --threads 36
+  --sample-every 8 --ent-every 500 --vn-every 1000 --threads 36
 )
 
 EPS_LIST="${EPS_LIST:-0.00 0.10 0.20 0.30 0.40 0.50}"

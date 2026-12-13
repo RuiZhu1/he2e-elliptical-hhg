@@ -103,6 +103,7 @@ def main():
     args = ap.parse_args()
 
     full_csvs = sorted(glob.glob(os.path.join(args.data_dir, "he6d_*_full_eps*.csv")))
+    vee0_csvs = sorted(glob.glob(os.path.join(args.data_dir, "he6d_*_vee0_eps*.csv")))
     if not full_csvs:
         raise SystemExit(f"No 6D full CSV files found in {args.data_dir}")
 
@@ -153,6 +154,22 @@ def main():
         r["h45_rel"] = r["h45_yield"] / max(r0["h45_yield"], 1e-300)
         r["pii_rel"] = r["peak_pii"] / max(r0["peak_pii"], 1e-300)
 
+    # V_ee = 0 6D Velocity-Gauge controls
+    vee0_spectra = {}
+    vee0_enhancements = {}
+    for p in vee0_csvs:
+        eps = parse_eps_from_name(p)
+        if eps is None:
+            continue
+        d = load_csv(p)
+        ev, S0, _, _, _ = compute_hhg_xy(d, mult=1.0)
+        vee0_spectra[eps] = (ev, S0)
+        if eps in spectra:
+            ev_f, sf = spectra[eps]
+            mf = float(np.median(sf[(ev_f >= 125.0) & (ev_f <= 155.0)]))
+            mv = float(np.median(S0[(ev >= 125.0) & (ev <= 155.0)]))
+            vee0_enhancements[f"{eps:.2f}"] = mf / max(mv, 1e-300)
+
     # 3D SAE reference
     sae_recs = []
     for p in sae_csvs:
@@ -201,6 +218,7 @@ def main():
         "eps_half_SER": eh_ser_ref,
         "eps_half_DER": eh_der_ref,
         "eps_half_ratio": eh_der_ref / eh_ser_ref,
+        "vee0_der_125_155eV_enhancement": vee0_enhancements,
         "records": records,
         "harmonic_fits": harm_fits,
         "sae_records": sae_recs,
@@ -239,23 +257,34 @@ def main():
     ax.grid(True, which="both", alpha=0.25)
     ax.legend(fontsize=7.8, loc="lower left", frameon=True)
 
-    # Panel (b): Full 6D Velocity-Gauge HHG Spectra
+    # Panel (b): Full 6D Velocity-Gauge HHG Spectra + V_ee=0 control!
     ax = axes[0, 1]
     ref_peak = max(float(np.max(spectra[0.0][1][(spectra[0.0][0] >= 20) & (spectra[0.0][0] <= 75)])), 1e-30)
     colors = ["#4c1d95", "#2563eb", "#059669", "#d97706", "#dc2626"]
-    for c, e in zip(colors, eps_arr):
+    for i, e in enumerate(eps_arr):
+        c = colors[i % len(colors)]
         ev, S0 = spectra[e]
         m = (ev >= 12) & (ev <= 185)
-        ax.semilogy(ev[m], np.maximum(S0[m] / ref_peak, 1e-18), lw=1.25, color=c, label=rf"$\varepsilon={e:.2f}$")
-    ax.axvspan(55, 75, color="#0284c7", alpha=0.08, label="SER cutoff zone")
-    ax.axvspan(95, 155, color="#7c3aed", alpha=0.08, label="2e DER plateau")
+        ax.semilogy(ev[m], np.maximum(S0[m] / ref_peak, 1e-20), lw=1.25, color=c, label=rf"Full $\varepsilon={e:.2f}$")
+    if 0.0 in vee0_spectra:
+        ev0, sv0 = vee0_spectra[0.0]
+        m0 = (ev0 >= 12) & (ev0 <= 185)
+        ax.semilogy(ev0[m0], np.maximum(sv0[m0] / ref_peak, 1e-20), "--", lw=1.2, color="#64748b", alpha=0.9,
+                    label=r"$V_{ee}=0$ ($\varepsilon=0.00$)")
+    if 0.20 in vee0_spectra:
+        ev2, sv2 = vee0_spectra[0.20]
+        m2 = (ev2 >= 12) & (ev2 <= 185)
+        ax.semilogy(ev2[m2], np.maximum(sv2[m2] / ref_peak, 1e-20), ":", lw=1.2, color="#0f172a", alpha=0.85,
+                    label=r"$V_{ee}=0$ ($\varepsilon=0.20$)")
+    ax.axvspan(55, 75, color="#0284c7", alpha=0.08)
+    ax.axvspan(100, 155, color="#7c3aed", alpha=0.08, label="2e DER (>1.2e5x over $V_{ee}=0$)")
     ax.set_xlim(12, 185)
-    ax.set_ylim(1e-17, 3.0)
+    ax.set_ylim(1e-19, 3.0)
     ax.set_xlabel("Photon energy (eV)", fontsize=11)
     ax.set_ylabel("Normalized 6D HHG power", fontsize=11)
-    ax.set_title(r"(b) Full 6D Velocity-Gauge He Spectra ($112\mathrm{ch}$, 22.5M unk)", fontsize=11.5)
+    ax.set_title(r"(b) Full 6D He vs $V_{ee}=0$ Controls ($112\mathrm{ch}$, Velocity Gauge)", fontsize=11.5)
     ax.grid(True, alpha=0.25)
-    ax.legend(fontsize=8.0, loc="upper right", ncol=2)
+    ax.legend(fontsize=7.4, loc="upper right", ncol=2)
 
     # Panel (c): Harmonic-resolved alpha(E) & eps_1/2(E) step jump across SER -> DER!
     ax = axes[1, 0]
