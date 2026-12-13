@@ -8,3 +8,9 @@ results/lineshine_donau/
 *.ckpt.tmp
 __pycache__/
 *-rankfile
+paper/*.aux
+paper/*.bbl
+paper/*.blg
+paper/*.log
+paper/*.out
+paper/*Notes.bib
