@@ -64,7 +64,7 @@ GS_VEE0="${OUT}/he_gs_L0_lmax3_Nr448_vee0.ckpt"
 JOB_TAG="${CCS_JOB_ID:-$$}"
 
 # Step 0: Compute shared L=0, M=0 ground-state checkpoints ONCE (race-free atomic move for parallel jobs!)
-if [[ ! -s "$GS_FULL" ]]; then
+if [[ "${RUN_FULL:-1}" == "1" && ! -s "$GS_FULL" ]]; then
   echo "[Step 0a] Computing shared L=0, M=0 Full He ground state (Nr=448, lmax=3)..."
   GS_TMP="${GS_FULL}.tmp.${JOB_TAG}"
   "${HMPI_CMD[@]}" ./bin/qprop2e_ellip_mpi \
@@ -97,20 +97,22 @@ COMMON_6D=(
 )
 
 EPS_LIST="${EPS_LIST:-0.00 0.05 0.10 0.15 0.20 0.25 0.30 0.35 0.40 0.45 0.50}"
-echo "[Step 1] Full Correlated 6D Velocity-Gauge He Ellipticity Sweep: EPS_LIST=${EPS_LIST}"
-for EPS in $EPS_LIST; do
-  TAG="${EPS/./}"
-  JOUT="${OUT}/he6d_vel_112ch_I090_full_eps${TAG}.json"
-  COUT="${OUT}/he6d_vel_112ch_I090_full_eps${TAG}.csv"
-  if [[ -s "$JOUT" && -s "$COUT" ]]; then
-    echo "  [eps=${EPS}] Already completed; skipping."
-    continue
-  fi
-  echo "  [eps=${EPS}] Running Full 6D Velocity-Gauge He (112ch, 22.5M unk)..."
-  "${HMPI_CMD[@]}" "${COMMON_6D[@]}" --vee-scale 1.0 --ellipticity "${EPS}" \
-    --load-ckpt "$GS_FULL" --trace-csv "$COUT" > "$JOUT"
-  grep -E '"gauge"|"ellipticity"|"real_wall_ms"|"final_norm"|"final_s_vn"|"final_p_ii"|"final_exch_residual"' "$JOUT"
-done
+if [[ "${RUN_FULL:-1}" == "1" ]]; then
+  echo "[Step 1] Full Correlated 6D Velocity-Gauge He Ellipticity Sweep: EPS_LIST=${EPS_LIST}"
+  for EPS in $EPS_LIST; do
+    TAG="${EPS/./}"
+    JOUT="${OUT}/he6d_vel_112ch_I090_full_eps${TAG}.json"
+    COUT="${OUT}/he6d_vel_112ch_I090_full_eps${TAG}.csv"
+    if [[ -s "$JOUT" && -s "$COUT" ]]; then
+      echo "  [eps=${EPS}] Already completed; skipping."
+      continue
+    fi
+    echo "  [eps=${EPS}] Running Full 6D Velocity-Gauge He (112ch, 22.5M unk)..."
+    "${HMPI_CMD[@]}" "${COMMON_6D[@]}" --vee-scale 1.0 --ellipticity "${EPS}" \
+      --load-ckpt "$GS_FULL" --trace-csv "$COUT" > "$JOUT"
+    grep -E '"gauge"|"ellipticity"|"real_wall_ms"|"final_norm"|"final_s_vn"|"final_p_ii"|"final_exch_residual"' "$JOUT"
+  done
+fi
 
 # Step 2 (opt-in): Uncorrelated V_ee=0 Controls
 if [[ "${RUN_VEE0_CONTROLS:-0}" == "1" ]]; then
