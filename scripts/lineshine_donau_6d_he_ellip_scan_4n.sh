@@ -61,6 +61,7 @@ echo "================================================================"
 
 GS_FULL="${OUT}/he_gs_L0_lmax3_Nr448_full.ckpt"
 GS_VEE0="${OUT}/he_gs_L0_lmax3_Nr448_vee0.ckpt"
+GS_K0="${OUT}/he_gs_L0_lmax3_Nr448_kmax0.ckpt"
 JOB_TAG="${CCS_JOB_ID:-$$}"
 
 # Step 0: Compute shared L=0, M=0 ground-state checkpoints ONCE (race-free atomic move for parallel jobs!)
@@ -86,6 +87,18 @@ if [[ "${RUN_VEE0_CONTROLS:-0}" == "1" && ! -s "$GS_VEE0" ]]; then
   mv -n "$GS_TMP" "$GS_VEE0" 2>/dev/null || true
   rm -f "$GS_TMP"
   grep -E '"imag_final_energy"|"gs_s_vn"|"imag_wall_ms"' "${OUT}/gs_vee0.${JOB_TAG}.json"
+fi
+
+if [[ "${RUN_KMAX0_CONTROLS:-0}" == "1" && ! -s "$GS_K0" ]]; then
+  echo "[Step 0c] Computing shared L=0, M=0 K_max=0 ground state (Nr=448, lmax=3)..."
+  GS_TMP="${GS_K0}.tmp.${JOB_TAG}"
+  "${HMPI_CMD[@]}" ./bin/qprop2e_ellip_mpi \
+    --gauge velocity --Nr 448 --dr 0.16 --Z 2.0 --S 0 --lmax 3 --Lmax 0 --Kmax 0 --pol-mode ellip_xy \
+    --vee-scale 1.0 --imag-steps 1200 --imag-dt 0.005 --gs-only \
+    --save-gs-ckpt "$GS_TMP" --threads 36 > "${OUT}/gs_kmax0.${JOB_TAG}.json"
+  mv -n "$GS_TMP" "$GS_K0" 2>/dev/null || true
+  rm -f "$GS_TMP"
+  grep -E '"imag_final_energy"|"gs_s_vn"|"imag_wall_ms"' "${OUT}/gs_kmax0.${JOB_TAG}.json"
 fi
 
 COMMON_6D=(
@@ -128,6 +141,23 @@ if [[ "${RUN_VEE0_CONTROLS:-0}" == "1" ]]; then
     "${HMPI_CMD[@]}" "${COMMON_6D[@]}" --vee-scale 0.0 --ellipticity "${EPS}" \
       --load-ckpt "$GS_VEE0" --trace-csv "$COUT" > "$JOUT"
     grep -E '"gauge"|"ellipticity"|"real_wall_ms"|"final_norm"|"final_s_vn"' "$JOUT"
+  done
+fi
+
+# Step 2b (opt-in): Monopole-only K_max=0 6D Lateral-Repulsion Dissection
+if [[ "${RUN_KMAX0_CONTROLS:-0}" == "1" ]]; then
+  echo "[Step 2b] Monopole-Only K_max=0 6D Velocity-Gauge Controls..."
+  for EPS in ${K0_EPS_LIST:-0.00 0.20 0.30}; do
+    TAG="${EPS/./}"
+    JOUT="${OUT}/he6d_vel_112ch_I090_kmax0_eps${TAG}.json"
+    COUT="${OUT}/he6d_vel_112ch_I090_kmax0_eps${TAG}.csv"
+    if [[ -s "$JOUT" && -s "$COUT" ]]; then
+      echo "  [K_max=0 eps=${EPS}] Already completed; skipping."
+      continue
+    fi
+    "${HMPI_CMD[@]}" "${COMMON_6D[@]}" --Kmax 0 --vee-scale 1.0 --ellipticity "${EPS}" \
+      --load-ckpt "$GS_K0" --trace-csv "$COUT" > "$JOUT"
+    grep -E '"gauge"|"ellipticity"|"real_wall_ms"|"final_norm"|"final_s_vn"|"final_p_ii"' "$JOUT"
   done
 fi
 
