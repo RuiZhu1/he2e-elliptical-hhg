@@ -1,0 +1,945 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>全 6D 椭圆偏振氦原子合作律与纠缠实验室 · PRL</title>
+  <style>
+:root, [data-theme="dark"] {
+  --bg: #07070a;
+  --bg-glow: radial-gradient(ellipse 80% 50% at 50% -10%, rgba(139, 92, 246, 0.16), transparent 65%),
+             radial-gradient(ellipse 60% 40% at 85% 10%, rgba(56, 189, 248, 0.08), transparent 60%);
+  --surface: #111116;
+  --surface-2: #17171f;
+  --surface-hover: #1d1d27;
+  --glass: rgba(14, 14, 19, 0.76);
+  --ink: #f5f5f7;
+  --ink-2: #a1a1aa;
+  --ink-3: #71717a;
+  --line: rgba(255, 255, 255, 0.085);
+  --line-strong: rgba(255, 255, 255, 0.17);
+  --violet: #c084fc;
+  --violet-bg: rgba(168, 85, 247, 0.14);
+  --cyan: #38bdf8;
+  --cyan-bg: rgba(56, 189, 248, 0.13);
+  --amber: #fb923c;
+  --emerald: #34d399;
+  --emerald-bg: rgba(16, 185, 129, 0.14);
+  --rose: #fb7185;
+  --gold: #fbbf24;
+  --canvas-bg: #08080e;
+  --canvas-grid: rgba(255, 255, 255, 0.06);
+  --shadow: 0 24px 60px -18px rgba(0, 0, 0, 0.65);
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "PingFang SC", "Noto Sans SC", sans-serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "PingFang SC", "Noto Sans SC", sans-serif;
+  --font-mono: "SF Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+[data-theme="light"] {
+  --bg: #faf9f5;
+  --bg-glow: radial-gradient(ellipse 80% 48% at 50% -12%, rgba(124, 58, 237, 0.075), transparent 65%),
+             radial-gradient(ellipse 60% 35% at 88% 8%, rgba(2, 132, 199, 0.055), transparent 60%);
+  --surface: #ffffff;
+  --surface-2: #f3f1ea;
+  --surface-hover: #ebe8de;
+  --glass: rgba(250, 249, 245, 0.84);
+  --ink: #191817;
+  --ink-2: #57534e;
+  --ink-3: #78716c;
+  --line: rgba(25, 24, 23, 0.09);
+  --line-strong: rgba(25, 24, 23, 0.18);
+  --violet: #7c3aed;
+  --violet-bg: rgba(124, 58, 237, 0.09);
+  --cyan: #0284c7;
+  --cyan-bg: rgba(2, 132, 199, 0.09);
+  --amber: #d97706;
+  --emerald: #059669;
+  --emerald-bg: rgba(5, 150, 105, 0.10);
+  --rose: #e11d48;
+  --gold: #b45309;
+  --canvas-bg: #121218;
+  --canvas-grid: rgba(25, 24, 23, 0.075);
+  --shadow: 0 20px 48px -20px rgba(25, 24, 23, 0.12);
+  --font-display: Georgia, "Iowan Old Style", "Charter", "Songti SC", "Noto Serif SC", serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg);
+  background-image: var(--bg-glow);
+  background-attachment: fixed;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+.nav {
+  position: sticky; top: 0; z-index: 40;
+  backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
+  background: var(--glass);
+  border-bottom: 1px solid var(--line);
+}
+.nav-inner {
+  max-width: 1240px; margin: 0 auto; padding: 11px 22px;
+  display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+}
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 13.5px; letter-spacing: -0.01em; }
+.brand-dot {
+  width: 9px; height: 9px; border-radius: 99px;
+  background: linear-gradient(135deg, var(--violet), var(--cyan));
+  box-shadow: 0 0 14px var(--violet);
+}
+.nav-links { display: flex; align-items: center; gap: 18px; }
+.nav-links a {
+  color: var(--ink-2); text-decoration: none; font-size: 12.5px; font-weight: 500;
+  transition: color 0.18s ease;
+}
+.nav-links a:hover { color: var(--ink); }
+.nav-actions { display: flex; align-items: center; gap: 8px; }
+.pill-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 500;
+  border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink);
+  cursor: pointer; text-decoration: none; transition: all 0.18s ease;
+}
+.pill-btn:hover { background: var(--surface-hover); border-color: var(--violet); }
+.pill-btn.active { background: var(--violet-bg); border-color: var(--violet); color: var(--violet); }
+
+.wrap { max-width: 1240px; margin: 0 auto; padding: 34px 22px 64px; }
+.hero { text-align: center; max-width: 880px; margin: 0 auto 30px; }
+.eyebrow {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 5px 14px; border-radius: 999px; font-size: 11px; font-weight: 600;
+  letter-spacing: 0.11em; text-transform: uppercase;
+  background: var(--surface); border: 1px solid var(--line); color: var(--ink-2);
+  margin-bottom: 16px;
+}
+.eyebrow i { width: 6px; height: 6px; border-radius: 99px; background: var(--emerald); display: inline-block; box-shadow: 0 0 10px var(--emerald); }
+h1 {
+  font-family: var(--font-display);
+  font-size: clamp(1.9rem, 4.1vw, 3.25rem);
+  font-weight: 600; line-height: 1.12; letter-spacing: -0.032em;
+  color: var(--ink); margin-bottom: 14px;
+}
+.hero p {
+  font-size: clamp(0.95rem, 1.5vw, 1.1rem); color: var(--ink-2);
+  max-width: 720px; margin: 0 auto; line-height: 1.65;
+}
+
+.kpi-grid {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px;
+  margin-bottom: 26px;
+}
+.kpi {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 18px;
+  padding: 16px 18px; transition: border-color 0.2s ease, transform 0.2s ease;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.04);
+}
+.kpi:hover { border-color: var(--line-strong); transform: translateY(-1px); }
+.kpi-label { font-size: 11px; font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase; color: var(--ink-3); }
+.kpi-val {
+  font-family: var(--font-mono); font-size: clamp(1.25rem, 2.2vw, 1.65rem);
+  font-weight: 600; letter-spacing: -0.02em; margin: 4px 0 3px; font-variant-numeric: tabular-nums;
+}
+.kpi-sub { font-size: 12px; color: var(--ink-2); }
+
+.studio-card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 24px;
+  box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,0.04);
+  overflow: hidden; margin-bottom: 22px;
+}
+.control-bar {
+  padding: 16px 20px; border-bottom: 1px solid var(--line);
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+  background: var(--surface-2);
+}
+.seg-group { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.seg-label { font-size: 11.5px; font-weight: 600; color: var(--ink-3); margin-right: 4px; text-transform: uppercase; letter-spacing: 0.06em; }
+.seg-btn {
+  padding: 6px 13px; border-radius: 10px; font-size: 12.5px; font-weight: 500;
+  border: 1px solid var(--line); background: var(--surface); color: var(--ink-2);
+  cursor: pointer; transition: all 0.16s ease;
+}
+.seg-btn:hover { color: var(--ink); border-color: var(--line-strong); }
+.seg-btn.active {
+  background: var(--ink); color: var(--bg); border-color: var(--ink); font-weight: 600;
+}
+
+.mode-strip {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px;
+  padding: 14px 20px; border-bottom: 1px solid var(--line);
+}
+.mode-card {
+  text-align: left; padding: 12px 14px; border-radius: 14px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--surface-2); color: var(--ink);
+  transition: all 0.18s ease;
+}
+.mode-card:hover { border-color: var(--line-strong); background: var(--surface-hover); }
+.mode-card.active { border-color: var(--violet); background: var(--violet-bg); box-shadow: 0 0 0 1px var(--violet); }
+.mode-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+.mode-title { font-size: 12.5px; font-weight: 600; }
+.dot { width: 8px; height: 8px; border-radius: 99px; flex-shrink: 0; }
+.mode-desc { font-size: 11.5px; color: var(--ink-2); line-height: 1.4; }
+
+.stage-grid {
+  display: grid; grid-template-columns: minmax(0, 1.28fr) minmax(0, 1fr);
+}
+.stage-left { border-right: 1px solid var(--line); display: flex; flex-direction: column; }
+.stage-right { display: flex; flex-direction: column; }
+.stage-head {
+  padding: 12px 18px; border-bottom: 1px solid var(--line);
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+}
+.stage-title { font-size: 12.5px; font-weight: 600; letter-spacing: -0.01em; }
+.stage-sub { font-size: 11.5px; color: var(--ink-3); font-family: var(--font-mono); }
+
+.canvas-wrap {
+  position: relative; width: 100%; height: 440px; background: var(--canvas-bg);
+}
+.canvas-wrap canvas { width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+.canvas-wrap canvas:active { cursor: grabbing; }
+.hud-top {
+  position: absolute; top: 14px; left: 14px; right: 14px; pointer-events: none;
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+}
+.hud-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.hud-chip {
+  padding: 5px 10px; border-radius: 10px; font-size: 11.5px; font-family: var(--font-mono);
+  background: rgba(9, 9, 14, 0.72); backdrop-filter: blur(12px);
+  border: 1px solid rgba(255,255,255,0.12); color: #f4f4f5; font-variant-numeric: tabular-nums;
+}
+.burst-badge {
+  padding: 5px 12px; border-radius: 999px; font-size: 11.5px; font-family: var(--font-mono); font-weight: 600;
+  background: rgba(147, 51, 234, 0.85); color: #fff; border: 1px solid rgba(216, 180, 254, 0.7);
+  opacity: 0; transform: translateY(-4px); transition: all 0.22s ease;
+}
+.burst-badge.show { opacity: 1; transform: translateY(0); }
+
+.transport {
+  padding: 12px 18px; border-top: 1px solid var(--line);
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap; background: var(--surface-2);
+}
+.play-btn {
+  width: 34px; height: 34px; border-radius: 999px; border: 1px solid var(--line-strong);
+  background: var(--ink); color: var(--bg); font-size: 13px; font-weight: 700;
+  cursor: pointer; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.scrub { flex: 1; min-width: 140px; accent-color: var(--violet); cursor: pointer; }
+.cam-pills { display: flex; gap: 5px; flex-wrap: wrap; }
+.mini-btn {
+  padding: 4px 9px; border-radius: 8px; font-size: 11.5px; font-weight: 500;
+  border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); cursor: pointer;
+}
+.mini-btn:hover { color: var(--ink); border-color: var(--line-strong); }
+.mini-btn.active { background: var(--violet-bg); color: var(--violet); border-color: var(--violet); }
+
+.plot-box { padding: 14px 18px; border-bottom: 1px solid var(--line); position: relative; }
+.plot-box:last-child { border-bottom: none; flex: 1; }
+.plot-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+.plot-canvas { width: 100%; height: 196px; display: block; cursor: crosshair; }
+.tooltip {
+  position: absolute; pointer-events: none; z-index: 20; display: none;
+  padding: 8px 11px; border-radius: 10px; font-size: 11.5px; font-family: var(--font-mono);
+  background: rgba(10, 10, 15, 0.90); color: #f5f5f7; border: 1px solid rgba(255,255,255,0.16);
+  backdrop-filter: blur(12px); box-shadow: 0 12px 30px rgba(0,0,0,0.45); line-height: 1.5;
+}
+
+/* Ellipticity hero slider for Project 2 */
+.ellip-bar {
+  padding: 16px 20px; border-bottom: 1px solid var(--line);
+  background: linear-gradient(90deg, var(--violet-bg), transparent 60%);
+  display: flex; flex-direction: column; gap: 10px;
+}
+.ellip-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.ellip-readout { font-family: var(--font-mono); font-size: 18px; font-weight: 700; color: var(--violet); font-variant-numeric: tabular-nums; }
+.ellip-slider { width: 100%; height: 6px; accent-color: var(--violet); cursor: pointer; }
+
+/* Apple Bento Insights */
+.section-head { margin: 36px 0 16px; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.section-head h2 {
+  font-family: var(--font-display); font-size: clamp(1.3rem, 2.4vw, 1.8rem);
+  font-weight: 600; letter-spacing: -0.025em;
+}
+.section-head span { font-size: 12.5px; color: var(--ink-3); font-family: var(--font-mono); }
+
+.bento { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.bento-card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 20px;
+  padding: 22px 24px; transition: border-color 0.2s ease;
+}
+.bento-card:hover { border-color: var(--line-strong); }
+.bento-tag {
+  display: inline-block; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
+  padding: 3px 9px; border-radius: 999px; margin-bottom: 10px;
+}
+.bento-card h3 { font-family: var(--font-display); font-size: 17px; font-weight: 600; letter-spacing: -0.015em; margin-bottom: 8px; }
+.bento-card p { font-size: 13.5px; color: var(--ink-2); line-height: 1.65; }
+.eq-pill {
+  margin-top: 12px; padding: 9px 13px; border-radius: 12px;
+  background: var(--surface-2); border: 1px solid var(--line);
+  font-family: var(--font-mono); font-size: 12.5px; color: var(--ink); overflow-x: auto;
+}
+
+.footer {
+  margin-top: 46px; padding-top: 22px; border-top: 1px solid var(--line);
+  display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+  font-size: 12px; color: var(--ink-3);
+}
+.footer a { color: var(--ink-2); text-decoration: none; }
+.footer a:hover { color: var(--violet); }
+
+@media (max-width: 980px) {
+  .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mode-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stage-grid { grid-template-columns: 1fr; }
+  .stage-left { border-right: none; border-bottom: 1px solid var(--line); }
+  .bento { grid-template-columns: 1fr; }
+}
+@media (max-width: 560px) {
+  .nav-links { display: none; }
+  .wrap { padding: 20px 14px 48px; }
+  .canvas-wrap { height: 340px; }
+}
+</style>
+</head>
+<body>
+  <nav class="nav">
+    <div class="nav-inner">
+      <div class="brand"><span class="brand-dot"></span><span>PRL · 全 6D 椭圆偏振双电子实验室</span></div>
+      <div class="nav-links">
+        <a href="#studio">6D 椭圆真空腔</a>
+        <a href="#telemetry">合作律与纠缠图谱</a>
+        <a href="#findings">PRL 核心物理</a>
+      </div>
+      <div class="nav-actions">
+        <button id="theme-toggle" class="pill-btn">◐ Obsidian</button>
+        <a class="pill-btn" href="index.html">English</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="wrap">
+    <header class="hero">
+      <div class="eyebrow"><i></i>PHYSICAL REVIEW LETTERS 手稿 · 5,880 万未知数 · 293 通道收敛</div>
+      <h1>全 6D 椭圆偏振氦原子<br>双电子合作律与坚挺量子纠缠</h1>
+      <p>全球首次全维 6D 速度规范双电子椭圆偏振 HHG 模拟。滑动下方椭偏率 ε = 0.00 → 0.50，亲眼看见横向漂移如何按平方律将 DER 熄灭逾万倍，却留下 75% 坚挺的离子–光电子 6D 纠缠。</p>
+    </header>
+
+    <section class="kpi-grid">
+      <div class="kpi"><div class="kpi-label">合作衰减比 α_DER / α_SER</div><div class="kpi-val" style="color:var(--violet)">2.13</div><div class="kpi-sub">65.6 / 30.8 · 零自由参数平方律 ≈ 2</div></div>
+      <div class="kpi"><div class="kpi-label">椭偏半高宽缩窄 ε₁/₂</div><div class="kpi-val" style="color:var(--cyan)">0.150 → 0.103</div><div class="kpi-sub">比值 0.685 ≈ 1/√2 (293ch ≤ 0.10)</div></div>
+      <div class="kpi"><div class="kpi-label">DER 圆偏振度 |S₃|/S₀</div><div class="kpi-val" id="kpi-circ" style="color:var(--amber)">0.73 – 0.92</div><div class="kpi-sub">非共线双电子回核赋予高圆偏振</div></div>
+      <div class="kpi"><div class="kpi-label">再碰撞雪崩 vs 6D 纠缠</div><div class="kpi-val" id="kpi-dich" style="color:var(--emerald)">10⁴× ↓ · 75% ✓</div><div class="kpi-sub">DER 暴跌 6.1×10⁴× · ΔS_vN 稳守 67–75%</div></div>
+    </section>
+
+    <section id="studio" class="studio-card">
+      <div class="ellip-bar">
+        <div class="ellip-top">
+          <div>
+            <div class="seg-label" style="margin-bottom:2px">驱动激光椭偏率 ε（拖拽平滑扫描 11 组真实灵晟 6D 数据）</div>
+            <span id="snap-note" class="stage-sub">400 nm · I = 0.90×10¹⁵ W/cm² · 112ch (22.5M unk) &amp; 293ch (58.8M unk)</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+            <div class="seg-group">
+              <button class="seg-btn active" data-ep="0">ε = 0.00</button>
+              <button class="seg-btn" data-ep="2">0.10 (ε₁/₂)</button>
+              <button class="seg-btn" data-ep="4">0.20 (293ch)</button>
+              <button class="seg-btn" data-ep="6">0.30</button>
+              <button class="seg-btn" data-ep="9">0.45</button>
+              <button class="seg-btn" data-ep="10">0.50</button>
+            </div>
+            <span class="ellip-readout" id="eps-readout">ε = 0.00</span>
+          </div>
+        </div>
+        <input id="eps-slider" class="ellip-slider" type="range" min="0" max="10" step="1" value="0" />
+      </div>
+
+      <div class="mode-strip">
+        <button class="mode-card active" data-mode="full"><div class="mode-head"><span class="mode-title">A. 完整 6D 扫描 (112ch)</span><span class="dot" style="background:var(--violet)"></span></div><div class="mode-desc">11 点稠密扫描 ε = 0.00–0.50 · 2,250 万未知数</div></button>
+        <button class="mode-card" data-mode="c293"><div class="mode-head"><span class="mode-title">B. 高收敛锚点 (293ch)</span><span class="dot" style="background:var(--gold)"></span></div><div class="mode-desc">l_max=4, L_max=6, dt=0.005 · 噪声底 10⁻¹⁸ (ε=0, 0.20)</div></button>
+        <button class="mode-card" data-mode="kmax0"><div class="mode-head"><span class="mode-title">C. 仅径向屏蔽 (K_max = 0)</span><span class="dot" style="background:var(--emerald)"></span></div><div class="mode-desc">移除横向角排斥 · 截止端保 2α，中段显侧向推力</div></button>
+        <button class="mode-card" data-mode="vee0"><div class="mode-head"><span class="mode-title">D. 无关联对照 (V_ee = 0)</span><span class="dot" style="background:var(--rose)"></span></div><div class="mode-desc">同网格零排斥 · 证明 DER 亮出 1.2×10⁵× · S_vN ≡ 0</div></button>
+      </div>
+
+      <div class="stage-grid">
+        <div class="stage-left">
+          <div class="stage-head">
+            <span class="stage-title">全 6D 椭圆激光场 E(t) 与双电子横向漂移 · 拖拽旋转</span>
+            <div class="cam-pills">
+              <button class="mini-btn active" data-cam="3d">3D 轨道</button>
+              <button class="mini-btn" data-cam="top">俯视 xy 面</button>
+              <button class="mini-btn" data-cam="side">侧视</button>
+              <button class="mini-btn active" id="btn-auto">自动巡航</button>
+            </div>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="c3d"></canvas>
+            <div class="hud-top">
+              <div class="hud-chips">
+                <div class="hud-chip">ε = <span id="hud-eps">0.00</span></div>
+                <div class="hud-chip">DER = <span id="hud-der">100%</span></div>
+                <div class="hud-chip">ΔS_vN = <span id="hud-ent">100%</span></div>
+                <div class="hud-chip">|S₃|/S₀ = <span id="hud-s3">0.00</span></div>
+              </div>
+              <div id="state-badge" class="burst-badge show">迎头双电子碰撞 · DER 爆发</div>
+            </div>
+          </div>
+          <div class="transport">
+            <button id="btn-play" class="play-btn" aria-label="Play or pause">❚❚</button>
+            <input id="scrub" class="scrub" type="range" min="0" max="1000" value="0" />
+            <div class="cam-pills">
+              <button class="mini-btn" data-spd="0.5">0.5×</button>
+              <button class="mini-btn active" data-spd="1">1×</button>
+              <button class="mini-btn" data-spd="2">2×</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="telemetry" class="stage-right">
+          <div class="plot-box">
+            <div class="plot-head">
+              <span class="stage-title">实时 6D 速度规范 HHG 光谱 S₀(E)</span>
+              <span class="stage-sub">随 ε 滑动实时更新 · 对比 V_ee=0</span>
+            </div>
+            <canvas id="cSpec" class="plot-canvas"></canvas>
+            <div id="tip-spec" class="tooltip"></div>
+          </div>
+          <div class="plot-box">
+            <div class="plot-head">
+              <div class="cam-pills">
+                <button class="mini-btn active" data-tab="coop">合作平方律 Y(ε)</button>
+                <button class="mini-btn" data-tab="dich">再碰撞 vs 纠缠解耦</button>
+              </div>
+              <span class="stage-sub" id="bot-sub">α_SER=30.8 · α_DER=65.6</span>
+            </div>
+            <canvas id="cLaw" class="plot-canvas"></canvas>
+            <div id="tip-law" class="tooltip"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="findings">
+      <div class="section-head">
+        <h2>PRL 核心物理与验证体系</h2>
+        <span>零自由参数定律 · 10⁻¹⁵ 交换对称 · 5,880 万未知数</span>
+      </div>
+      <div class="bento">
+        <article class="bento-card">
+          <span class="bento-tag" style="background:var(--violet-bg);color:var(--violet)">01 · 合作平方律</span>
+          <h3>双回旋镖同时回核：Y_DER(ε) ≈ [Y_SER(ε)]²</h3>
+          <p>DER 要求两个连续态电子同时克服横向漂移、在同一时刻重合于 He²⁺ 核。两份高斯回核概率相乘直接给出零自由参数平方律 exp(-2α_1e ε²)，使半高宽精确缩窄 1/√2（0.150 → 0.103），跨逾 3 个数量级吻合全 6D 数据。</p>
+          <div class="eq-pill">Y_DER(ε)/Y_DER(0) ≈ [Y_SER(ε)/Y_SER(0)]² = exp(-2 α_1e ε²) · ε₁/₂(DER)/ε₁/₂(SER) = 0.685 ≈ 1/√2</div>
+        </article>
+        <article class="bento-card">
+          <span class="bento-tag" style="background:var(--emerald-bg);color:var(--emerald)">02 · 纠缠解耦</span>
+          <h3>再碰撞雪崩 6 万倍，6D 量子纠缠却稳守 75%</h3>
+          <p>随着 ε 升至 0.45–0.50，DER 功率暴跌 6.10×10⁴ 倍、双连续态 P_II 暴跌 220 倍（一周期后 1,220 倍），但驱动 6D 纠缠 ΔS_vN 依然保留 67–75%（293ch 在 ε=0.20 严格收敛至 75.1%，紧随单电离 79.1%）。中等椭偏率成为分离离子–光电子纠缠的超快开关。</p>
+          <div class="eq-pill">ε=0.50: DER ↓ 6.10×10⁴× · P_II ↓ 220× · ΔS_vN = 67% (293ch ε=0.20: 75.1% vs Ion 79.1%)</div>
+        </article>
+        <article class="bento-card">
+          <span class="bento-tag" style="background:var(--cyan-bg);color:var(--cyan)">03 · 6D 速度规范</span>
+          <h3>彻底根除长度规范截断伪力矩 [x̂, ŷ] ≠ 0</h3>
+          <p>有限角动量基组下长度规范会按 r² 放大 [x̂_trunc, ŷ_trunc] ≠ 0 边界误差；本工作采用精确旋转协变速度规范 n̂_A·r̂_j = exp(-iθ_A L_z) x̂_j exp(iθ_A L_z)，实现 SO(3) 旋转不变 1.9×10⁻¹⁴、手性镜像 1.1×10⁻¹⁴，且与独立 3D 单电子代码在 ε=0.35 吻合至 2.6×10⁻⁹。</p>
+          <div class="eq-pill">n̂_A(t)·r̂_j = exp(-i θ_A L_z) x̂_j exp(i θ_A L_z) · SO(3) 1.9×10⁻¹⁴ · 1e cross-check 2.6×10⁻⁹</div>
+        </article>
+        <article class="bento-card">
+          <span class="bento-tag" style="background:rgba(251,191,36,0.14);color:var(--gold)">04 · 5,880 万未知数收敛</span>
+          <h3>293 通道 + Δt=0.005 消除小 r 离心奈奎斯特混叠</h3>
+          <p>在 5 节点 2,880 核灵晟上将全 6D 基组扩至 293 通道（l_max=4, L_max=6, |M_L|≤6, K_max=8, 5,880 万未知数）并令 Δt=0.005 满足小 r 离心奈奎斯特判据，180–300 eV 噪声底直降 6 个量级至 5.3×10⁻¹⁶ / 7.2×10⁻¹⁸，15 个数量级光谱与主扫描一致至 1.4%。</p>
+          <div class="eq-pill">293ch (l_max=4, L_max=6, K_max=8, Δt=0.005) · Floor 7.2×10⁻¹⁸ · Exchange ≤ 6.7×10⁻¹⁵</div>
+        </article>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>Rui Zhu (ORCID 0009-0001-9109-8618) & Marcelo F. Ciappina (ORCID 0000-0002-1123-6460) · GTIIT / Technion</span>
+      <span>Project 2 · Physical Review Letters Draft · Full 6D Elliptical Helium HHG</span>
+    </footer>
+  </main>
+
+  <script>
+  const DATA = {"e":[0.0,1.5,3.0,4.5,6.0,7.5,9.0,10.5,12.0,13.5,15.0,16.5,18.0,19.5,21.0,22.5,24.0,25.5,27.0,28.5,30.0,31.5,33.0,34.5,36.0,37.5,39.0,40.5,42.0,43.5,45.0,46.5,48.0,49.5,51.0,52.5,54.0,55.5,57.0,58.5,60.0,61.5,63.0,64.5,66.0,67.5,69.0,70.5,72.0,73.5,75.0,76.5,78.0,79.5,81.0,82.5,84.0,85.5,87.0,88.5,90.0,91.5,93.0,94.5,96.0,97.5,99.0,100.5,102.0,103.5,105.0,106.5,108.0,109.5,111.0,112.5,114.0,115.5,117.0,118.5,120.0,121.5,123.0,124.5,126.0,127.5,129.0,130.5,132.0,133.5,135.0,136.5,138.0,139.5,141.0,142.5,144.0,145.5,147.0,148.5,150.0,151.5,153.0,154.5,156.0,157.5,159.0,160.5,162.0,163.5,165.0,166.5,168.0,169.5,171.0,172.5,174.0,175.5,177.0,178.5,180.0],"t":[0.0,0.12,0.24,0.37,0.49,0.61,0.74,0.86,0.98,1.1,1.23,1.35,1.47,1.59,1.72,1.84,1.96,2.09,2.21,2.33,2.45,2.58,2.7,2.82,2.94,3.07,3.19,3.31,3.43,3.56,3.68,3.8,3.93,4.05,4.17,4.29,4.42,4.54,4.66,4.78,4.91,5.03,5.15,5.28,5.4,5.52,5.64,5.77,5.89,6.01,6.13,6.26,6.38,6.5,6.62,6.75,6.87,6.99,7.12,7.24,7.36,7.48,7.61,7.73,7.85,7.97,8.1,8.22,8.34,8.47,8.59,8.71,8.83,8.96,9.08,9.2,9.32,9.45,9.57,9.69,9.81,9.94,10.06,10.18,10.31,10.43,10.55,10.67],"eps":[0.0,0.05,0.1,0.15,0.2,0.25,0.3,0.35,0.4,0.45,0.5],"full":{"0.00":{"sp":[-5.87,-1.11,-0.26,-0.58,-4.56,-1.09,0.0,-0.09,-2.82,-2.29,-0.73,-0.75,-2.09,-1.97,-1.31,-1.31,-1.21,-0.43,0.41,0.41,-0.32,-0.77,-0.37,-0.37,-0.37,-1.02,-0.19,0.03,-0.13,-0.73,-0.27,-0.27,-0.64,-0.95,-0.47,-0.35,-0.45,-0.81,-1.02,-1.0,-1.0,-1.07,-1.32,-1.08,-1.08,-1.29,-1.91,-1.69,-1.69,-1.94,-2.88,-2.6,-2.59,-2.74,-3.52,-3.69,-3.67,-3.88,-4.52,-5.28,-5.05,-5.07,-5.26,-5.87,-6.43,-6.43,-6.25,-6.51,-6.68,-6.92,-7.24,-7.19,-7.03,-7.03,-7.14,-7.42,-8.55,-8.63,-8.46,-8.53,-8.64,-8.76,-9.54,-9.64,-10.14,-10.04,-9.84,-9.94,-9.77,-9.78,-9.91,-10.09,-10.25,-10.25,-10.34,-10.5,-11.17,-11.1,-11.15,-11.24,-12.01,-11.97,-12.1,-12.1,-12.57,-12.49,-12.68,-12.58,-12.68,-13.04,-13.06,-13.13,-13.14,-13.56,-13.56,-13.73,-13.89,-13.86,-13.77,-13.88,-13.87],"c_der":0.0,"c_max":0.0,"gs":0.06035,"pk":0.06967,"dsvn":0.00932,"pii":1.618,"ion":1.962,"svn":[0.0603,0.0604,0.0604,0.0604,0.0604,0.0604,0.0604,0.0604,0.0604,0.0604,0.0604,0.0605,0.0605,0.0605,0.0606,0.0607,0.0607,0.0606,0.0605,0.0604,0.0609,0.0614,0.0618,0.0615,0.061,0.0606,0.061,0.0618,0.0625,0.0628,0.0628,0.0627,0.0626,0.0622,0.0619,0.0622,0.0638,0.0655,0.0669,0.0667,0.0665,0.0664,0.0674,0.0684,0.0695,0.0689,0.0679,0.067,0.0666,0.0666,0.0665,0.0663,0.066,0.0656,0.0657,0.0664,0.0672,0.0676,0.0667,0.0658,0.0649,0.0644,0.0639,0.0633,0.0632,0.0632,0.0631,0.0628,0.0625,0.0622,0.062,0.0619,0.0617,0.0616,0.0614,0.0613,0.0613,0.0614,0.0615,0.0616,0.0616,0.0615,0.0615,0.0615,0.0614,0.0614,0.061,0.0606],"piit":[0.0,0.007,0.002,0.001,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.004,0.015,0.022,0.026,0.042,0.065,0.137,0.106,0.119,0.332,0.523,0.717,0.614,0.535,0.747,1.295,1.571,1.5,1.068,0.922,1.054,1.12,1.018,0.833,0.708,0.628,0.582,0.524,0.465,0.41,0.375,0.354,0.323,0.289,0.256,0.23,0.205,0.179,0.156,0.138,0.123,0.111,0.098,0.087,0.078,0.072,0.067,0.062,0.056,0.052,0.047,0.044]},"0.05":{"sp":[-5.7,-1.09,-0.25,-0.57,-4.37,-1.09,-0.0,-0.09,-2.89,-2.27,-0.74,-0.75,-2.13,-1.93,-1.36,-1.36,-1.25,-0.4,0.41,0.41,-0.3,-0.77,-0.38,-0.38,-0.38,-1.12,-0.17,0.05,-0.11,-0.78,-0.3,-0.3,-0.65,-1.04,-0.52,-0.38,-0.48,-0.9,-1.08,-1.07,-1.06,-1.14,-1.35,-1.11,-1.11,-1.33,-1.93,-1.72,-1.72,-1.97,-2.91,-2.63,-2.62,-2.78,-3.57,-3.73,-3.7,-3.92,-4.56,-5.31,-5.09,-5.12,-5.33,-5.91,-6.41,-6.41,-6.33,-6.58,-6.77,-7.02,-7.37,-7.23,-7.09,-7.11,-7.21,-7.48,-8.5,-8.56,-8.43,-8.51,-8.72,-8.84,-9.78,-9.91,-10.24,-10.15,-9.97,-10.01,-9.83,-9.84,-9.96,-10.18,-10.32,-10.32,-10.41,-10.6,-11.24,-11.17,-11.23,-11.38,-12.06,-12.03,-12.26,-12.35,-12.68,-12.62,-12.83,-12.73,-12.81,-13.2,-13.23,-13.25,-13.26,-13.65,-13.66,-13.92,-14.09,-13.97,-13.89,-14.06,-14.05],"c_der":0.1,"c_max":0.61,"gs":0.06035,"pk":0.06975,"dsvn":0.0094,"pii":1.5807,"ion":1.927,"svn":[0.0603,0.0604,0.0604,0.0604,0.0604,0.0604,0.0604,0.0604,0.0604,0.0604,0.0604,0.0605,0.0605,0.0605,0.0606,0.0607,0.0607,0.0606,0.0605,0.0604,0.0609,0.0614,0.0618,0.0615,0.061,0.0606,0.061,0.0618,0.0625,0.0628,0.0628,0.0627,0.0626,0.0622,0.0619,0.0621,0.0638,0.0654,0.0668,0.0667,0.0665,0.0663,0.0674,0.0685,0.0696,0.0689,0.068,0.067,0.0667,0.0666,0.0665,0.0663,0.066,0.0656,0.0656,0.0664,0.0671,0.0675,0.0667,0.066,0.0652,0.0645,0.0638,0.0632,0.0631,0.0631,0.0631,0.0628,0.0626,0.0623,0.0621,0.0619,0.0617,0.0615,0.0614,0.0613,0.0612,0.0614,0.0615,0.0616,0.0616,0.0616,0.0615,0.0615,0.0615,0.0614,0.0611,0.0606],"piit":[0.0,0.007,0.002,0.001,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.004,0.015,0.021,0.025,0.04,0.062,0.138,0.11,0.116,0.31,0.493,0.706,0.629,0.532,0.73,1.236,1.508,1.496,1.069,0.885,1.005,1.07,0.988,0.826,0.694,0.61,0.558,0.507,0.454,0.401,0.364,0.34,0.309,0.276,0.244,0.219,0.195,0.17,0.15,0.133,0.119,0.107,0.095,0.085,0.076,0.07,0.065,0.06,0.055,0.051,0.046,0.043]},"0.10":{"sp":[-5.72,-1.05,-0.23,-0.55,-4.24,-1.1,-0.0,-0.09,-3.04,-2.2,-0.75,-0.76,-2.23,-1.81,-1.43,-1.43,-1.37,-0.35,0.4,0.4,-0.26,-0.76,-0.36,-0.36,-0.38,-1.26,-0.12,0.08,-0.08,-0.92,-0.4,-0.39,-0.69,-1.36,-0.66,-0.48,-0.58,-1.17,-1.27,-1.25,-1.24,-1.32,-1.45,-1.2,-1.2,-1.44,-2.01,-1.81,-1.81,-2.07,-2.99,-2.73,-2.72,-2.88,-3.69,-3.84,-3.82,-4.04,-4.67,-5.4,-5.21,-5.25,-5.52,-6.05,-6.4,-6.4,-6.6,-6.82,-7.06,-7.34,-7.63,-7.4,-7.31,-7.33,-7.39,-7.68,-8.43,-8.46,-8.42,-8.54,-8.93,-9.02,-9.98,-10.49,-10.49,-10.38,-10.27,-10.21,-10.01,-10.02,-10.16,-10.44,-10.55,-10.55,-10.66,-10.91,-11.45,-11.39,-11.49,-11.77,-12.26,-12.23,-12.49,-13.05,-12.87,-12.87,-13.2,-13.1,-13.13,-13.39,-13.51,-13.52,-13.52,-13.82,-13.85,-14.33,-14.53,-14.23,-14.18,-14.48,-14.65],"c_der":0.18,"c_max":0.81,"gs":0.06035,"pk":0.06994,"dsvn":0.00959,"pii":1.4251,"ion":1.857,"svn":[0.0603,0.0604,0.0604,0.0604,0.0604,0.0604,0.0604,0.0604,0.0604,0.0604,0.0604,0.0605,0.0605,0.0605,0.0606,0.0607,0.0607,0.0606,0.0605,0.0604,0.0609,0.0613,0.0618,0.0615,0.061,0.0606,0.0611,0.0618,0.0625,0.0628,0.0627,0.0627,0.0626,0.0622,0.0619,0.0621,0.0637,0.0654,0.0668,0.0666,0.0664,0.0661,0.0673,0.0685,0.0697,0.0691,0.0681,0.067,0.0666,0.0665,0.0664,0.0662,0.0658,0.0655,0.0655,0.0662,0.0668,0.0672,0.0667,0.0662,0.0656,0.0647,0.0638,0.0628,0.0628,0.0628,0.0628,0.0627,0.0625,0.0623,0.0621,0.0619,0.0616,0.0614,0.0613,0.0612,0.0612,0.0613,0.0614,0.0615,0.0615,0.0616,0.0616,0.0616,0.0615,0.0615,0.0612,0.0607],"piit":[0.0,0.007,0.002,0.001,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.003,0.013,0.02,0.022,0.034,0.052,0.129,0.114,0.103,0.249,0.404,0.627,0.609,0.496,0.658,1.061,1.295,1.394,1.014,0.778,0.867,0.923,0.876,0.767,0.63,0.544,0.491,0.449,0.408,0.363,0.326,0.3,0.268,0.239,0.212,0.19,0.169,0.149,0.132,0.118,0.107,0.097,0.087,0.077,0.07,0.065,0.06,0.055,0.051,0.047,0.043,0.04]},"0.15":{"sp":[-5.98,-0.99,-0.21,-0.53,-4.3,-1.11,-0.01,-0.1,-3.18,-2.14,-0.76,-0.76,-2.28,-1.69,-1.4,-1.4,-1.52,-0.32,0.38,0.38,-0.19,-0.71,-0.26,-0.26,-0.39,-1.16,-0.08,0.11,-0.07,-1.16,-0.56,-0.55,-0.82,-1.88,-0.92,-0.68,-0.77,-1.62,-1.53,-1.52,-1.49,-1.56,-1.6,-1.34,-1.34,-1.6,-2.16,-1.97,-1.97,-2.23,-3.12,-2.9,-2.9,-3.05,-3.89,-4.05,-4.03,-4.24,-4.85,-5.59,-5.43,-5.47,-5.82,-6.27,-6.5,-6.5,-7.06,-7.27,-7.61,-7.71,-7.74,-7.75,-7.71,-7.69,-7.67,-8.02,-8.43,-8.48,-8.53,-8.75,-9.13,-9.17,-9.71,-10.41,-10.41,-10.45,-10.57,-10.46,-10.31,-10.34,-10.54,-10.94,-10.93,-10.93,-11.05,-11.4,-11.81,-11.76,-11.88,-12.28,-12.57,-12.56,-12.83,-13.51,-13.09,-13.09,-13.57,-13.58,-13.58,-13.57,-13.7,-13.88,-13.88,-14.05,-14.17,-14.86,-14.68,-14.52,-14.51,-14.92,-15.36],"c_der":0.38,"c_max":0.96,"gs":0.06035,"pk":0.07013,"dsvn":0.00978,"pii":1.0953,"ion":1.795,"svn":[0.0603,0.0604,0.0604,0.0604,0.0604,0.0604,0.0604,0.0604,0.0604,0.0604,0.0604,0.0605,0.0605,0.0605,0.0606,0.0607,0.0607,0.0606,0.0605,0.0604,0.0609,0.0613,0.0618,0.0614,0.061,0.0606,0.0611,0.0618,0.0625,0.0627,0.0627,0.0627,0.0626,0.0622,0.0618,0.0621,0.0637,0.0653,0.0667,0.0664,0.0661,0.0659,0.0672,0.0686,0.0699,0.0692,0.068,0.0669,0.0664,0.0663,0.0662,0.066,0.0657,0.0654,0.0654,0.0659,0.0664,0.0668,0.0665,0.0662,0.0659,0.0647,0.0636,0.0625,0.0624,0.0624,0.0625,0.0624,0.0623,0.0623,0.0621,0.0618,0.0615,0.0613,0.0613,0.0612,0.0612,0.0613,0.0613,0.0614,0.0614,0.0615,0.0615,0.0615,0.0615,0.0615,0.0612,0.0609],"piit":[0.0,0.007,0.002,0.001,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.001,0.009,0.014,0.017,0.025,0.037,0.098,0.1,0.081,0.172,0.278,0.451,0.482,0.399,0.511,0.792,0.947,1.09,0.834,0.614,0.66,0.698,0.678,0.617,0.503,0.426,0.383,0.349,0.318,0.286,0.258,0.235,0.208,0.186,0.166,0.15,0.134,0.12,0.107,0.096,0.087,0.079,0.072,0.065,0.059,0.054,0.05,0.046,0.043,0.04,0.037,0.034]},"0.20":{"sp":[-5.69,-0.94,-0.19,-0.5,-4.47,-1.11,-0.02,-0.11,-3.22,-2.11,-0.77,-0.77,-2.18,-1.62,-1.38,-1.38,-1.68,-0.32,0.36,0.36,-0.12,-0.63,-0.13,-0.13,-0.46,-1.13,-0.05,0.11,-0.11,-1.21,-0.82,-0.81,-1.07,-2.25,-1.32,-0.99,-1.08,-1.77,-1.75,-1.72,-1.69,-1.78,-1.81,-1.54,-1.54,-1.81,-2.38,-2.21,-2.21,-2.46,-3.3,-3.18,-3.17,-3.31,-4.14,-4.37,-4.35,-4.52,-5.1,-5.74,-5.76,-5.8,-6.19,-6.53,-6.74,-6.74,-7.3,-7.83,-8.27,-7.79,-7.82,-8.3,-8.3,-8.04,-8.03,-8.53,-8.59,-8.64,-8.76,-9.17,-9.31,-9.34,-9.74,-10.39,-10.44,-10.5,-10.84,-10.73,-10.67,-10.78,-11.11,-11.54,-11.41,-11.42,-11.6,-12.09,-12.35,-12.29,-12.4,-12.81,-13.03,-13.0,-13.27,-13.88,-13.52,-13.52,-13.99,-14.09,-14.03,-13.94,-14.07,-14.41,-14.4,-14.35,-14.55,-15.09,-14.96,-14.99,-14.99,-15.39,-15.43],"c_der":0.49,"c_max":0.89,"gs":0.06035,"pk":0.07019,"dsvn":0.00984,"pii":0.6768,"ion":1.722,"svn":[0.0603,0.0604,0.0604,0.0604,0.0604,0.0604,0.0604,0.0604,0.0604,0.0604,0.0604,0.0605,0.0605,0.0605,0.0606,0.0607,0.0607,0.0606,0.0605,0.0605,0.0609,0.0613,0.0618,0.0614,0.061,0.0606,0.0611,0.0617,0.0624,0.0627,0.0627,0.0627,0.0625,0.0622,0.0618,0.062,0.0636,0.0652,0.0666,0.0662,0.0659,0.0655,0.067,0.0685,0.0699,0.0691,0.0677,0.0664,0.0659,0.0659,0.0658,0.0656,0.0654,0.0652,0.0652,0.0656,0.066,0.0663,0.0663,0.0662,0.0661,0.0648,0.0634,0.0621,0.0621,0.0621,0.0622,0.0622,0.0621,0.0621,0.0619,0.0617,0.0614,0.0613,0.0613,0.0613,0.0612,0.0612,0.0612,0.0612,0.0612,0.0613,0.0614,0.0614,0.0614,0.0614,0.0613,0.0611],"piit":[0.0,0.007,0.002,0.001,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.001,0.004,0.008,0.01,0.015,0.022,0.056,0.069,0.055,0.101,0.162,0.253,0.292,0.262,0.324,0.496,0.589,0.677,0.563,0.419,0.431,0.445,0.436,0.408,0.336,0.28,0.251,0.228,0.206,0.186,0.168,0.154,0.137,0.123,0.111,0.101,0.092,0.083,0.074,0.067,0.061,0.055,0.051,0.046,0.042,0.039,0.036,0.033,0.031,0.028,0.026,0.024]},"0.25":{"sp":[-5.39,-0.89,-0.18,-0.48,-4.62,-1.12,-0.04,-0.13,-3.25,-2.13,-0.78,-0.78,-2.04,-1.56,-1.3,-1.25,-1.8,-0.33,0.32,0.32,-0.07,-0.55,-0.06,-0.06,-0.58,-1.22,-0.08,0.06,-0.21,-1.24,-1.15,-1.15,-1.39,-1.73,-1.66,-1.34,-1.44,-1.83,-1.83,-1.77,-1.81,-1.94,-2.12,-1.82,-1.82,-2.07,-2.68,-2.54,-2.54,-2.75,-3.52,-3.59,-3.57,-3.68,-4.42,-4.71,-4.79,-4.9,-5.42,-5.99,-6.25,-6.26,-6.63,-6.86,-7.18,-7.18,-7.56,-8.33,-8.49,-8.04,-8.06,-8.94,-8.96,-8.45,-8.45,-9.04,-8.94,-8.97,-9.11,-9.73,-9.61,-9.65,-10.05,-10.63,-10.71,-10.8,-11.28,-11.11,-11.1,-11.34,-11.85,-11.92,-11.92,-12.05,-12.3,-12.84,-13.0,-12.88,-13.02,-13.5,-13.77,-13.68,-13.88,-14.27,-14.2,-14.2,-14.67,-14.89,-14.63,-14.61,-14.7,-15.11,-15.11,-14.93,-15.22,-15.65,-15.47,-15.51,-15.58,-15.94,-16.14],"c_der":0.43,"c_max":0.96,"gs":0.06035,"pk":0.07002,"dsvn":0.00967,"pii":0.3466,"ion":1.58,"svn":[0.0603,0.0604,0.0604,0.0604,0.0604,0.0604,0.0604,0.0604,0.0604,0.0604,0.0604,0.0605,0.0605,0.0605,0.0606,0.0607,0.0607,0.0606,0.0605,0.0605,0.0609,0.0613,0.0617,0.0614,0.061,0.0607,0.0611,0.0617,0.0624,0.0626,0.0627,0.0627,0.0625,0.0621,0.0617,0.0619,0.0635,0.0651,0.0665,0.066,0.0656,0.0651,0.0666,0.0682,0.0698,0.0688,0.0672,0.0657,0.0652,0.0652,0.0652,0.0652,0.0651,0.065,0.0651,0.0653,0.0655,0.0657,0.066,0.0663,0.0664,0.0649,0.0633,0.0618,0.0618,0.0619,0.0621,0.0621,0.062,0.062,0.0619,0.0616,0.0614,0.0613,0.0613,0.0613,0.0613,0.0612,0.0611,0.061,0.061,0.0611,0.0611,0.0612,0.0612,0.0613,0.0613,0.0612],"piit":[0.0,0.007,0.002,0.001,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.002,0.003,0.005,0.007,0.01,0.024,0.035,0.031,0.051,0.083,0.12,0.142,0.14,0.169,0.257,0.321,0.347,0.313,0.244,0.241,0.239,0.233,0.218,0.184,0.152,0.135,0.122,0.11,0.098,0.087,0.079,0.071,0.064,0.059,0.053,0.048,0.044,0.04,0.036,0.033,0.03,0.027,0.025,0.023,0.021,0.019,0.018,0.016,0.015,0.014,0.013]},"0.30":{"sp":[-5.2,-0.84,-0.17,-0.46,-4.76,-1.14,-0.06,-0.15,-3.35,-2.19,-0.81,-0.81,-1.98,-1.5,-1.08,-0.96,-1.65,-0.38,0.26,0.26,-0.09,-0.54,-0.07,-0.07,-0.7,-1.44,-0.17,-0.06,-0.4,-1.34,-1.26,-1.26,-1.43,-1.53,-1.54,-1.51,-1.64,-2.02,-2.0,-1.85,-1.88,-2.12,-2.46,-2.19,-2.19,-2.4,-3.03,-2.99,-2.97,-3.13,-3.78,-4.14,-4.1,-4.18,-4.76,-5.11,-5.35,-5.41,-5.8,-6.4,-6.91,-6.91,-7.12,-7.33,-7.86,-7.78,-7.96,-8.78,-8.98,-8.47,-8.49,-9.73,-9.4,-8.96,-8.96,-9.64,-9.5,-9.51,-9.63,-10.31,-10.16,-10.21,-10.6,-11.03,-11.26,-11.4,-11.88,-11.69,-11.73,-12.12,-12.67,-12.51,-12.51,-12.89,-13.05,-13.51,-13.54,-13.51,-13.62,-14.15,-14.08,-14.27,-14.59,-14.86,-15.09,-15.06,-15.15,-15.34,-15.27,-15.17,-15.18,-15.93,-15.95,-15.94,-16.14,-16.33,-16.14,-16.15,-16.29,-16.68,-16.74],"c_der":0.51,"c_max":0.91,"gs":0.06035,"pk":0.06958,"dsvn":0.00923,"pii":0.1546,"ion":1.342,"svn":[0.0603,0.0604,0.0604,0.0604,0.0604,0.0604,0.0604,0.0604,0.0604,0.0604,0.0604,0.0605,0.0605,0.0605,0.0606,0.0607,0.0607,0.0606,0.0605,0.0605,0.0609,0.0613,0.0617,0.0614,0.0611,0.0607,0.0611,0.0617,0.0623,0.0626,0.0626,0.0627,0.0625,0.0621,0.0617,0.0619,0.0634,0.065,0.0663,0.0658,0.0652,0.0647,0.0662,0.0678,0.0693,0.0683,0.0667,0.0651,0.0646,0.0645,0.0645,0.0645,0.0646,0.0647,0.0648,0.0648,0.0649,0.065,0.0655,0.0661,0.0664,0.0648,0.0632,0.0616,0.0616,0.0619,0.0621,0.0621,0.062,0.0619,0.0618,0.0616,0.0615,0.0614,0.0614,0.0614,0.0614,0.0612,0.0611,0.0609,0.0609,0.0609,0.0609,0.061,0.061,0.061,0.0611,0.0613],"piit":[0.0,0.007,0.002,0.001,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.001,0.002,0.003,0.004,0.008,0.013,0.013,0.023,0.038,0.053,0.061,0.064,0.077,0.112,0.149,0.154,0.148,0.123,0.117,0.113,0.109,0.102,0.088,0.074,0.064,0.055,0.049,0.043,0.038,0.033,0.029,0.026,0.023,0.021,0.019,0.017,0.015,0.014,0.013,0.011,0.01,0.01,0.009,0.008,0.007,0.007,0.006,0.006,0.005,0.005]},"0.35":{"sp":[-5.15,-0.79,-0.16,-0.44,-4.91,-1.16,-0.1,-0.19,-3.5,-2.27,-0.87,-0.87,-1.99,-1.47,-0.93,-0.81,-1.57,-0.5,0.2,0.21,-0.18,-0.62,-0.17,-0.17,-0.81,-1.68,-0.34,-0.25,-0.67,-1.14,-1.17,-1.19,-1.41,-1.56,-1.58,-1.57,-1.75,-2.29,-2.29,-2.09,-2.12,-2.4,-2.86,-2.7,-2.7,-2.82,-3.33,-3.56,-3.53,-3.62,-4.1,-4.61,-4.8,-4.82,-5.17,-5.58,-6.04,-6.06,-6.25,-6.98,-7.76,-7.63,-7.65,-7.98,-8.93,-8.4,-8.46,-9.17,-9.37,-9.07,-9.07,-10.01,-9.88,-9.57,-9.57,-10.38,-10.31,-10.29,-10.31,-10.86,-11.03,-11.1,-11.41,-11.61,-12.01,-12.36,-12.68,-12.44,-12.64,-13.11,-13.27,-13.33,-13.34,-13.77,-13.77,-14.01,-14.09,-13.85,-14.35,-14.58,-14.53,-14.64,-15.3,-15.08,-15.06,-15.06,-15.83,-15.52,-15.6,-15.6,-15.89,-16.05,-16.51,-16.2,-16.2,-16.56,-16.56,-16.72,-16.8,-16.83,-17.01],"c_der":0.6,"c_max":0.97,"gs":0.06035,"pk":0.06892,"dsvn":0.00857,"pii":0.0597,"ion":1.041,"svn":[0.0603,0.0604,0.0604,0.0604,0.0604,0.0604,0.0604,0.0604,0.0604,0.0604,0.0604,0.0605,0.0605,0.0605,0.0606,0.0607,0.0607,0.0606,0.0606,0.0605,0.0609,0.0613,0.0616,0.0614,0.0611,0.0607,0.0611,0.0617,0.0622,0.0625,0.0626,0.0626,0.0625,0.0621,0.0616,0.0618,0.0633,0.0648,0.0661,0.0654,0.0648,0.0642,0.0657,0.0672,0.0687,0.0677,0.0662,0.0647,0.0641,0.0639,0.0636,0.0637,0.0639,0.0642,0.0644,0.0643,0.0642,0.0642,0.0649,0.0655,0.066,0.0644,0.0629,0.0614,0.0615,0.0618,0.0621,0.062,0.0619,0.0618,0.0617,0.0616,0.0615,0.0614,0.0614,0.0614,0.0614,0.0612,0.061,0.0609,0.0608,0.0608,0.0607,0.0607,0.0608,0.0608,0.061,0.0612],"piit":[0.0,0.007,0.002,0.001,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.001,0.001,0.002,0.003,0.004,0.008,0.015,0.021,0.024,0.026,0.031,0.041,0.057,0.059,0.059,0.053,0.05,0.047,0.046,0.043,0.039,0.034,0.029,0.025,0.021,0.018,0.015,0.013,0.012,0.01,0.009,0.008,0.007,0.006,0.005,0.005,0.004,0.004,0.004,0.003,0.003,0.003,0.003,0.002,0.002,0.002,0.002,0.002]},"0.40":{"sp":[-5.24,-0.75,-0.16,-0.42,-5.04,-1.2,-0.14,-0.23,-3.65,-2.39,-0.98,-0.98,-2.05,-1.47,-0.88,-0.76,-1.54,-0.73,0.11,0.16,-0.31,-0.82,-0.35,-0.35,-0.94,-1.82,-0.59,-0.51,-0.99,-1.13,-1.19,-1.25,-1.53,-1.77,-1.79,-1.77,-1.98,-2.51,-2.72,-2.53,-2.56,-2.81,-3.21,-3.36,-3.35,-3.35,-3.69,-4.09,-4.2,-4.23,-4.51,-5.13,-5.55,-5.51,-5.67,-6.11,-6.79,-6.76,-6.8,-7.75,-8.35,-8.22,-8.22,-8.83,-9.31,-9.0,-9.0,-9.48,-9.56,-9.7,-9.7,-10.12,-10.53,-10.26,-10.26,-10.8,-11.47,-11.15,-11.15,-11.49,-12.03,-12.37,-12.35,-12.44,-12.89,-13.55,-13.32,-13.25,-13.77,-13.72,-13.72,-14.0,-13.8,-14.05,-14.71,-14.31,-14.29,-14.25,-14.27,-15.23,-14.5,-14.84,-15.28,-15.48,-14.87,-14.96,-15.45,-15.63,-15.63,-15.63,-15.78,-16.06,-16.3,-16.31,-16.21,-16.73,-16.87,-16.88,-16.79,-17.35,-17.35],"c_der":0.6,"c_max":0.99,"gs":0.06035,"pk":0.06814,"dsvn":0.00779,"pii":0.0198,"ion":0.739,"svn":[0.0603,0.0604,0.0604,0.0604,0.0604,0.0604,0.0604,0.0604,0.0604,0.0604,0.0604,0.0605,0.0605,0.0605,0.0606,0.0607,0.0607,0.0606,0.0606,0.0605,0.0609,0.0612,0.0616,0.0614,0.0611,0.0608,0.0611,0.0616,0.0622,0.0624,0.0625,0.0626,0.0624,0.062,0.0616,0.0618,0.0632,0.0646,0.0657,0.0651,0.0644,0.0638,0.0651,0.0665,0.0679,0.067,0.0657,0.0644,0.0637,0.0633,0.0628,0.0628,0.0632,0.0637,0.0639,0.0637,0.0636,0.0636,0.0641,0.0646,0.0651,0.0638,0.0626,0.0613,0.0614,0.0617,0.0619,0.0619,0.0617,0.0616,0.0615,0.0614,0.0614,0.0613,0.0613,0.0613,0.0613,0.0611,0.0609,0.0608,0.0607,0.0607,0.0606,0.0606,0.0606,0.0605,0.0607,0.061],"piit":[0.0,0.007,0.002,0.001,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.001,0.001,0.002,0.004,0.007,0.008,0.009,0.01,0.013,0.018,0.019,0.02,0.02,0.018,0.017,0.016,0.015,0.015,0.013,0.012,0.011,0.009,0.007,0.006,0.006,0.005,0.004,0.004,0.004,0.003,0.003,0.003,0.002,0.002,0.002,0.002,0.002,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001]},"0.45":{"sp":[-5.38,-0.71,-0.15,-0.4,-5.01,-1.25,-0.19,-0.28,-3.71,-2.55,-1.13,-1.13,-2.17,-1.44,-0.91,-0.77,-1.54,-1.03,-0.01,0.05,-0.47,-1.13,-0.6,-0.6,-1.14,-1.91,-0.91,-0.86,-1.26,-1.3,-1.41,-1.48,-1.78,-2.12,-2.16,-2.16,-2.4,-2.9,-3.13,-3.17,-3.2,-3.35,-3.57,-4.07,-3.94,-3.92,-4.12,-4.49,-4.97,-4.97,-5.03,-5.67,-6.28,-6.17,-6.29,-6.72,-7.38,-7.43,-7.46,-8.58,-8.61,-8.92,-8.92,-9.48,-9.62,-9.58,-9.58,-9.91,-10.04,-10.37,-10.31,-10.57,-11.23,-11.03,-11.03,-11.41,-12.33,-12.06,-11.99,-12.32,-13.25,-13.37,-13.26,-13.49,-13.74,-13.69,-13.72,-14.0,-14.0,-14.14,-14.35,-14.36,-14.06,-14.24,-14.24,-14.37,-14.31,-14.23,-14.47,-14.47,-14.65,-14.7,-14.92,-15.01,-15.26,-15.07,-15.6,-15.62,-15.72,-15.63,-15.73,-16.48,-16.32,-16.36,-16.36,-17.12,-16.97,-17.18,-17.13,-17.5,-17.5],"c_der":0.67,"c_max":1.0,"gs":0.06035,"pk":0.06734,"dsvn":0.00699,"pii":0.0073,"ion":0.485,"svn":[0.0603,0.0604,0.0604,0.0604,0.0604,0.0604,0.0604,0.0604,0.0604,0.0604,0.0604,0.0605,0.0605,0.0605,0.0606,0.0606,0.0607,0.0606,0.0606,0.0606,0.0609,0.0612,0.0616,0.0613,0.0611,0.0608,0.0611,0.0616,0.0621,0.0623,0.0624,0.0625,0.0624,0.062,0.0617,0.0618,0.063,0.0643,0.0653,0.0646,0.064,0.0634,0.0646,0.0659,0.0671,0.0664,0.0653,0.0642,0.0634,0.0628,0.0622,0.0622,0.0627,0.0632,0.0634,0.0633,0.0631,0.063,0.0634,0.0638,0.0641,0.0631,0.0622,0.0612,0.0613,0.0615,0.0617,0.0617,0.0615,0.0614,0.0613,0.0612,0.0612,0.0611,0.0611,0.0611,0.0611,0.0609,0.0608,0.0607,0.0606,0.0606,0.0605,0.0605,0.0604,0.0604,0.0606,0.0608],"piit":[0.0,0.007,0.002,0.001,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.001,0.001,0.001,0.002,0.002,0.003,0.003,0.004,0.005,0.005,0.006,0.006,0.005,0.005,0.005,0.004,0.004,0.004,0.004,0.003,0.003,0.002,0.002,0.002,0.002,0.002,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.0,0.0,0.0]},"0.50":{"sp":[-5.46,-0.68,-0.15,-0.39,-4.99,-1.32,-0.26,-0.35,-3.7,-2.68,-1.31,-1.31,-2.31,-1.5,-1.01,-0.84,-1.5,-1.23,-0.17,-0.11,-0.62,-1.49,-0.89,-0.88,-1.4,-2.07,-1.32,-1.3,-1.54,-1.62,-1.8,-1.88,-2.2,-2.56,-2.63,-2.72,-2.99,-3.44,-3.55,-4.0,-3.97,-3.88,-4.02,-4.39,-4.63,-4.57,-4.66,-4.97,-5.81,-5.69,-5.69,-6.24,-7.03,-6.95,-7.04,-7.43,-8.05,-8.22,-8.26,-9.15,-9.16,-9.79,-9.78,-10.09,-10.33,-10.33,-10.29,-10.56,-10.8,-11.26,-11.12,-11.32,-11.99,-11.93,-11.98,-12.26,-13.17,-13.09,-12.92,-13.12,-13.51,-13.44,-14.0,-13.56,-13.59,-13.57,-13.5,-14.25,-13.95,-14.14,-13.96,-14.0,-14.0,-14.36,-14.12,-14.2,-14.37,-14.38,-14.25,-14.26,-14.91,-15.02,-14.96,-14.96,-14.98,-15.41,-15.61,-15.47,-15.46,-16.12,-16.36,-16.29,-16.19,-17.02,-17.02,-17.21,-17.03,-17.5,-17.5,-17.5,-17.5],"c_der":0.84,"c_max":1.0,"gs":0.06035,"pk":0.06657,"dsvn":0.00622,"pii":0.0073,"ion":0.297,"svn":[0.0603,0.0604,0.0604,0.0604,0.0604,0.0604,0.0604,0.0604,0.0604,0.0604,0.0604,0.0605,0.0605,0.0605,0.0606,0.0606,0.0607,0.0606,0.0606,0.0606,0.0609,0.0612,0.0615,0.0613,0.0611,0.0609,0.0611,0.0616,0.062,0.0622,0.0623,0.0624,0.0623,0.062,0.0617,0.0618,0.0629,0.064,0.0648,0.0642,0.0636,0.063,0.0641,0.0652,0.0664,0.0658,0.0649,0.064,0.0633,0.0626,0.0619,0.0619,0.0623,0.0628,0.0631,0.0629,0.0627,0.0626,0.0629,0.0632,0.0634,0.0626,0.0619,0.0611,0.0612,0.0614,0.0615,0.0615,0.0613,0.0611,0.0611,0.061,0.061,0.0609,0.0609,0.0609,0.0609,0.0608,0.0607,0.0606,0.0605,0.0605,0.0604,0.0604,0.0604,0.0603,0.0604,0.0606],"piit":[0.0,0.007,0.002,0.001,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]}},"vee0":{"0.00":{"sp":[-7.73,-1.81,-0.94,-1.27,-6.1,-1.75,-0.88,-0.95,-4.64,-3.17,-1.68,-1.69,-5.19,-4.32,-3.46,-3.46,-4.31,-6.63,-4.18,-4.17,-6.23,-6.83,-4.28,-4.2,-4.91,-6.55,-5.63,-5.09,-5.85,-5.53,-5.32,-5.18,-5.24,-6.42,-5.73,-5.56,-5.56,-6.73,-5.5,-5.22,-5.22,-6.1,-6.97,-5.9,-5.9,-6.09,-6.65,-5.98,-5.98,-6.4,-6.23,-6.14,-6.1,-6.39,-6.36,-6.29,-6.38,-6.9,-7.07,-6.78,-6.78,-6.9,-7.16,-7.04,-6.95,-6.96,-7.56,-7.49,-7.48,-7.48,-7.98,-8.25,-8.3,-8.33,-8.72,-9.26,-9.31,-9.41,-9.73,-10.45,-10.51,-10.66,-10.94,-11.63,-11.9,-12.09,-12.38,-12.99,-13.55,-13.87,-14.3,-14.65,-15.94,-15.48,-15.44,-15.82,-15.93,-15.91,-15.91,-16.34,-16.65,-16.73,-16.67,-16.98,-17.5,-17.5,-17.42,-17.5,-17.5,-17.5,-17.5,-17.5,-17.5,-17.5,-17.5,-17.5,-17.5,-17.5,-17.5,-17.5,-17.5],"c_der":0.0,"c_max":0.0,"gs":0.0,"pk":0.00321,"dsvn":0.00321,"pii":0.0,"ion":0.0},"0.20":{"sp":[-7.22,-1.68,-0.89,-1.22,-5.7,-1.78,-0.92,-0.99,-4.57,-3.28,-1.79,-1.8,-5.28,-4.47,-3.58,-3.58,-4.46,-6.76,-4.53,-4.52,-6.33,-7.29,-4.63,-4.57,-5.31,-6.49,-5.37,-5.14,-5.54,-5.95,-5.78,-5.64,-5.67,-6.94,-6.48,-5.79,-5.79,-6.51,-5.94,-5.63,-5.64,-6.6,-7.04,-5.97,-5.98,-6.32,-7.09,-6.76,-6.96,-8.0,-7.25,-6.89,-6.82,-7.19,-7.3,-7.49,-7.46,-7.63,-7.39,-7.53,-7.56,-7.56,-7.61,-7.61,-7.7,-7.7,-8.26,-8.21,-8.35,-8.38,-8.92,-9.14,-9.23,-9.37,-9.79,-10.31,-10.37,-10.58,-10.94,-11.68,-11.71,-11.95,-12.27,-13.13,-13.23,-13.51,-13.85,-14.63,-15.0,-15.37,-16.01,-16.32,-16.59,-16.66,-16.85,-17.03,-16.75,-16.82,-17.5,-17.5,-17.35,-17.41,-17.5,-17.5,-17.5,-17.5,-17.5,-17.5,-17.5,-17.5,-17.5,-17.5,-17.5,-17.5,-17.5,-17.5,-17.5,-17.5,-17.5,-17.5,-17.5],"c_der":0.46,"c_max":0.83,"gs":0.0,"pk":0.00289,"dsvn":0.00289,"pii":0.0,"ion":0.0},"0.45":{"sp":[-7.09,-1.52,-0.82,-1.15,-5.11,-1.95,-1.12,-1.2,-4.54,-3.78,-2.3,-2.31,-5.71,-5.17,-4.23,-4.23,-5.19,-7.5,-5.92,-5.92,-7.08,-8.2,-6.03,-6.02,-6.76,-6.45,-5.81,-5.64,-6.34,-5.38,-5.45,-6.79,-6.95,-6.72,-6.9,-6.93,-7.12,-7.08,-6.79,-6.94,-7.3,-7.8,-7.45,-7.52,-7.52,-7.65,-8.31,-7.73,-7.86,-8.31,-8.31,-8.65,-8.65,-8.71,-9.07,-9.3,-9.09,-9.09,-9.35,-9.72,-9.53,-9.44,-9.44,-9.94,-10.05,-10.07,-10.1,-10.45,-10.85,-10.92,-11.09,-11.43,-11.89,-12.05,-12.31,-12.72,-13.23,-13.42,-13.66,-14.21,-14.84,-15.02,-15.15,-15.91,-16.9,-16.72,-16.81,-17.5,-17.5,-17.5,-17.5,-17.5,-17.5,-17.5,-17.5,-17.5,-17.5,-17.5,-17.5,-17.5,-17.5,-17.5,-17.5,-17.5,-17.5,-17.5,-17.5,-17.5,-17.5,-17.5,-17.5,-17.5,-17.5,-17.5,-17.5,-17.5,-17.5,-17.5,-17.5,-17.5,-17.5],"c_der":0.73,"c_max":0.99,"gs":0.0,"pk":0.00194,"dsvn":0.00194,"pii":0.0,"ion":0.0}},"kmax0":{"0.00":{"sp":[-4.54,0.06,1.73,1.02,-4.11,-0.92,0.3,0.2,-2.39,-1.61,-0.25,-0.25,-1.31,-0.83,-1.08,-0.6,-0.57,0.19,0.59,0.59,0.18,-0.07,0.3,0.27,0.11,-0.56,0.09,0.42,0.07,-0.35,-0.0,-0.0,-0.27,-0.86,-0.39,-0.24,-0.27,-0.62,-0.86,-0.67,-0.66,-0.87,-1.15,-0.84,-0.84,-1.17,-1.67,-1.53,-1.53,-1.83,-2.63,-2.55,-2.55,-2.76,-3.54,-4.05,-4.14,-4.2,-4.93,-5.03,-5.19,-5.28,-5.88,-6.52,-6.48,-6.48,-6.45,-6.5,-6.51,-6.78,-6.8,-7.08,-6.82,-6.83,-7.14,-7.14,-7.69,-7.58,-7.44,-7.51,-7.33,-7.34,-7.53,-7.93,-8.03,-8.03,-8.59,-8.58,-8.98,-8.89,-8.73,-8.8,-8.96,-8.82,-8.8,-8.92,-9.46,-9.37,-9.37,-9.53,-10.11,-9.96,-9.97,-10.27,-10.47,-10.35,-10.39,-10.74,-10.96,-10.84,-10.9,-11.3,-11.7,-11.54,-11.58,-12.09,-12.54,-12.37,-12.39,-13.01,-13.4],"c_der":0.0,"c_max":0.0,"gs":0.02952,"pk":0.04318,"dsvn":0.01367,"pii":2.0451,"ion":3.268,"svn":[0.0295,0.0295,0.0295,0.0295,0.0296,0.0296,0.0296,0.0296,0.0296,0.0296,0.0296,0.0297,0.0297,0.0297,0.0298,0.0299,0.0299,0.0298,0.0297,0.0296,0.0301,0.0306,0.0312,0.0308,0.0304,0.0299,0.0305,0.0314,0.0322,0.0325,0.0325,0.0325,0.0323,0.0319,0.0315,0.0319,0.0338,0.0358,0.0375,0.0376,0.0376,0.0376,0.0394,0.0411,0.0429,0.0415,0.0395,0.0376,0.0378,0.0392,0.0405,0.041,0.0409,0.0407,0.0402,0.0392,0.0382,0.0378,0.0395,0.0412,0.0426,0.0395,0.0364,0.0333,0.0329,0.0329,0.0328,0.0328,0.0327,0.0327,0.033,0.0335,0.034,0.0344,0.0348,0.0351,0.0351,0.0344,0.0337,0.033,0.0324,0.0318,0.0312,0.0307,0.0302,0.0296,0.0294,0.0292],"piit":[0.0,0.001,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.006,0.024,0.038,0.052,0.068,0.099,0.187,0.151,0.198,0.536,0.796,0.987,0.801,0.705,1.036,1.713,2.031,1.811,1.259,1.106,1.429,1.551,1.434,1.184,0.958,0.833,0.776,0.681,0.577,0.488,0.406,0.343,0.293,0.25,0.214,0.187,0.162,0.139,0.12,0.104,0.091,0.081,0.072,0.065,0.059,0.054,0.049,0.045,0.042,0.039,0.035,0.033]},"0.20":{"sp":[-5.07,0.04,1.74,1.02,-4.91,-0.9,0.28,0.19,-2.7,-1.79,-0.36,-0.36,-1.41,-0.98,-0.47,-0.36,-0.8,0.1,0.62,0.66,0.26,-0.06,0.41,0.4,-0.11,-0.78,0.23,0.4,0.09,-0.84,-0.59,-0.59,-0.96,-1.45,-1.42,-1.15,-1.27,-1.22,-1.22,-1.24,-1.26,-1.49,-1.5,-1.29,-1.3,-1.65,-2.18,-2.09,-2.09,-2.37,-3.19,-3.13,-3.12,-3.35,-4.17,-4.6,-4.55,-4.67,-5.34,-5.72,-6.03,-6.31,-7.1,-7.27,-7.27,-7.47,-7.45,-7.32,-7.32,-7.33,-7.33,-7.63,-7.56,-7.61,-8.08,-8.32,-8.38,-8.92,-8.76,-8.55,-8.5,-8.52,-8.69,-9.42,-9.07,-9.07,-9.33,-10.12,-9.92,-9.86,-9.87,-10.29,-10.38,-10.26,-10.27,-10.53,-10.68,-10.55,-10.57,-10.91,-10.98,-10.87,-10.9,-11.19,-11.53,-11.42,-11.45,-11.71,-12.19,-12.15,-12.19,-12.47,-12.76,-12.99,-13.04,-13.42,-13.6,-13.91,-13.96,-14.42,-14.5],"c_der":0.67,"c_max":0.97,"gs":0.02952,"pk":0.04317,"dsvn":0.01365,"pii":0.8923,"ion":2.7,"svn":[0.0295,0.0295,0.0295,0.0295,0.0296,0.0296,0.0296,0.0296,0.0296,0.0296,0.0296,0.0297,0.0297,0.0297,0.0298,0.0299,0.0299,0.0298,0.0297,0.0296,0.0301,0.0306,0.0311,0.0308,0.0304,0.03,0.0305,0.0313,0.0321,0.0324,0.0324,0.0325,0.0323,0.0319,0.0314,0.0317,0.0337,0.0356,0.0373,0.0371,0.0368,0.0366,0.0387,0.0407,0.0428,0.0412,0.0389,0.0367,0.0368,0.0382,0.0396,0.0402,0.0402,0.0402,0.0396,0.0383,0.037,0.0363,0.0378,0.0393,0.0406,0.0381,0.0356,0.0331,0.0329,0.0329,0.0329,0.0327,0.0324,0.0321,0.0322,0.0325,0.0328,0.0329,0.0327,0.0326,0.0324,0.0321,0.0319,0.0316,0.0314,0.0311,0.0308,0.0306,0.0304,0.0302,0.0297,0.0292],"piit":[0.0,0.001,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.001,0.006,0.013,0.019,0.026,0.033,0.078,0.1,0.094,0.178,0.268,0.389,0.436,0.374,0.473,0.722,0.838,0.888,0.725,0.568,0.612,0.641,0.632,0.611,0.502,0.41,0.356,0.313,0.275,0.238,0.208,0.184,0.162,0.14,0.121,0.106,0.093,0.083,0.074,0.067,0.061,0.055,0.05,0.046,0.042,0.038,0.036,0.033,0.03,0.028,0.026,0.024]},"0.30":{"sp":[-4.43,-0.0,1.74,1.01,-4.61,-0.9,0.24,0.15,-2.73,-1.78,-0.48,-0.48,-1.32,-0.95,-0.14,-0.14,-0.92,0.02,0.7,0.75,0.14,-0.22,0.21,0.21,-0.55,-1.08,0.03,0.12,-0.22,-1.05,-1.2,-1.1,-1.07,-1.05,-1.09,-1.52,-1.65,-1.52,-1.52,-1.49,-1.52,-1.85,-2.11,-1.92,-1.92,-2.18,-2.9,-2.82,-2.82,-2.98,-3.72,-3.95,-3.95,-4.11,-4.75,-5.3,-5.29,-5.39,-5.87,-6.63,-7.23,-7.49,-7.79,-8.04,-7.85,-7.88,-8.63,-8.3,-8.3,-8.12,-8.12,-8.7,-8.66,-8.71,-8.95,-9.52,-9.86,-9.76,-9.75,-9.9,-9.54,-9.47,-9.5,-10.03,-10.0,-9.99,-10.11,-10.56,-10.92,-10.87,-10.92,-11.18,-11.58,-11.38,-11.38,-11.54,-11.93,-11.71,-11.71,-11.9,-12.44,-12.29,-12.29,-12.5,-13.14,-13.06,-13.08,-13.32,-13.87,-13.9,-14.07,-14.38,-14.63,-14.75,-15.0,-15.59,-15.5,-15.61,-15.98,-16.31,-16.31],"c_der":0.67,"c_max":0.99,"gs":0.02952,"pk":0.04125,"dsvn":0.01174,"pii":0.273,"ion":1.846,"svn":[0.0295,0.0295,0.0295,0.0295,0.0296,0.0296,0.0296,0.0296,0.0296,0.0296,0.0296,0.0297,0.0297,0.0297,0.0298,0.0299,0.0299,0.0298,0.0297,0.0297,0.0301,0.0306,0.031,0.0307,0.0304,0.0301,0.0305,0.0312,0.0319,0.0322,0.0323,0.0324,0.0323,0.0318,0.0313,0.0315,0.0334,0.0352,0.0368,0.0364,0.036,0.0357,0.0374,0.0392,0.041,0.0396,0.0377,0.0358,0.0355,0.0361,0.0366,0.0369,0.037,0.0371,0.0369,0.0362,0.0355,0.0351,0.0358,0.0365,0.0371,0.0357,0.0343,0.0329,0.0325,0.0322,0.032,0.0316,0.0312,0.0308,0.0308,0.0311,0.0313,0.0314,0.0311,0.0308,0.0307,0.0306,0.0306,0.0305,0.0305,0.0305,0.0305,0.0305,0.0306,0.0306,0.0303,0.0298],"piit":[0.0,0.001,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.001,0.002,0.003,0.005,0.007,0.012,0.018,0.023,0.043,0.068,0.092,0.105,0.105,0.129,0.198,0.27,0.269,0.248,0.209,0.192,0.183,0.17,0.15,0.127,0.105,0.09,0.077,0.068,0.058,0.051,0.046,0.04,0.035,0.031,0.028,0.025,0.023,0.021,0.019,0.017,0.016,0.015,0.014,0.012,0.011,0.011,0.01,0.009,0.008,0.008,0.007]}},"c293":{"0.00":{"sp":[-4.16,-0.67,-0.05,-0.42,-3.36,-1.11,0.0,-0.05,-1.73,-1.72,-0.07,-0.1,-1.05,-0.91,-0.52,-0.27,-0.34,-0.36,0.95,0.96,0.02,0.05,1.09,1.13,0.36,0.24,0.24,-0.59,-0.46,-0.46,0.5,0.76,0.67,-0.09,0.18,0.45,0.38,-0.35,0.04,0.05,-0.09,-0.45,-0.43,-0.25,-0.28,-0.6,-1.06,-0.85,-0.85,-1.07,-1.68,-1.6,-1.6,-1.85,-2.6,-2.78,-2.69,-2.78,-3.42,-3.61,-3.68,-3.91,-4.74,-4.73,-4.69,-4.8,-5.09,-5.89,-5.83,-5.59,-5.59,-6.14,-6.1,-6.09,-6.14,-6.83,-6.69,-6.81,-7.7,-7.7,-8.22,-8.04,-7.99,-8.37,-8.21,-8.21,-8.37,-9.07,-9.03,-9.02,-9.39,-9.77,-10.0,-9.96,-9.96,-9.99,-10.3,-10.27,-10.41,-10.62,-10.75,-10.74,-10.76,-11.67,-11.39,-10.79,-11.67,-12.41,-11.75,-11.6,-11.77,-12.3,-12.53,-11.96,-12.31,-12.47,-12.32,-12.0,-12.0,-12.41,-13.06],"c_der":0.0,"c_max":0.0,"gs":0.06025,"pk":0.06774,"dsvn":0.00749,"pii":1.5541,"ion":2.363,"svn":[0.0602,0.0603,0.0603,0.0603,0.0603,0.0603,0.0603,0.0603,0.0603,0.0603,0.0604,0.0604,0.0605,0.0605,0.0606,0.0606,0.0606,0.0607,0.0607,0.0607,0.0607,0.0607,0.0608,0.0608,0.0609,0.0612,0.0615,0.0617,0.062,0.0623,0.0626,0.0629,0.0632,0.0636,0.064,0.0644,0.0648,0.0652,0.0656,0.066,0.066,0.0659,0.0657,0.0656,0.0654,0.0653,0.0651,0.065,0.0652,0.0655,0.0659,0.0662,0.0666,0.067,0.0673,0.0677,0.0672,0.0666,0.066,0.0653,0.0647,0.0641,0.0634,0.0628,0.0627,0.0626,0.0625,0.0624,0.0623,0.0623,0.0622,0.0621,0.0619,0.0618,0.0616,0.0615,0.0613,0.0611,0.061,0.0608,0.0609,0.0609,0.0609,0.0609,0.0609,0.0609,0.061,0.0607],"piit":[0.0,0.001,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.001,0.003,0.006,0.017,0.024,0.036,0.051,0.118,0.297,0.43,0.411,0.349,0.412,0.695,1.133,1.29,1.075,0.976,1.035,1.324,1.538,1.497,1.282,1.155,1.138,1.146,1.078,0.959,0.809,0.671,0.566,0.489,0.433,0.384,0.34,0.296,0.253,0.216,0.189,0.171,0.154,0.138,0.124,0.112,0.102,0.094,0.086,0.079,0.072,0.066,0.06]},"0.20":{"sp":[-5.19,-0.83,-0.21,-0.61,-3.67,-1.17,0.01,-0.03,-2.21,-1.67,-0.23,-0.3,-1.19,-0.79,0.27,0.27,-0.24,-0.24,1.08,1.1,0.27,0.21,0.99,1.0,0.28,-0.24,-0.22,-0.16,-0.19,-0.09,-0.09,0.1,-0.02,-0.45,-0.49,-0.11,-0.16,-0.95,-1.05,-1.72,-1.82,-1.13,-1.13,-1.37,-1.34,-1.49,-1.55,-1.68,-1.68,-1.87,-2.34,-2.56,-2.55,-2.72,-3.29,-3.57,-3.54,-3.66,-4.3,-4.73,-4.83,-4.97,-5.67,-6.02,-6.09,-6.23,-6.77,-7.26,-7.4,-7.85,-8.16,-8.22,-8.48,-8.34,-8.33,-8.24,-8.19,-8.39,-9.02,-9.14,-9.25,-9.27,-9.91,-9.95,-9.68,-9.63,-9.75,-10.18,-9.88,-9.88,-10.28,-10.83,-10.48,-10.61,-11.15,-11.59,-11.48,-11.55,-11.76,-11.76,-11.48,-11.52,-11.87,-12.61,-11.99,-11.67,-11.78,-12.44,-12.43,-11.82,-12.11,-12.44,-12.26,-11.83,-11.83,-12.58,-12.94,-12.17,-12.17,-12.88,-13.37],"c_der":0.24,"c_max":0.73,"gs":0.06025,"pk":0.06587,"dsvn":0.00562,"pii":0.2833,"ion":1.87,"svn":[0.0602,0.0603,0.0603,0.0603,0.0603,0.0603,0.0603,0.0603,0.0603,0.0603,0.0604,0.0604,0.0605,0.0605,0.0605,0.0606,0.0606,0.0606,0.0607,0.0607,0.0607,0.0608,0.0608,0.0608,0.0609,0.0612,0.0614,0.0617,0.062,0.0622,0.0625,0.0627,0.063,0.0634,0.0638,0.0641,0.0645,0.0648,0.0652,0.0656,0.0656,0.0654,0.0652,0.065,0.0648,0.0646,0.0644,0.0642,0.0643,0.0645,0.0647,0.065,0.0652,0.0654,0.0656,0.0658,0.0655,0.0651,0.0646,0.0642,0.0637,0.0633,0.0629,0.0624,0.0622,0.062,0.0618,0.0616,0.0614,0.0611,0.0609,0.0607,0.0607,0.0607,0.0607,0.0607,0.0607,0.0607,0.0607,0.0606,0.0607,0.0607,0.0607,0.0608,0.0608,0.0608,0.0609,0.0603],"piit":[0.0,0.001,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.001,0.001,0.002,0.005,0.007,0.015,0.031,0.042,0.085,0.121,0.128,0.131,0.141,0.188,0.265,0.283,0.269,0.245,0.229,0.247,0.258,0.24,0.206,0.178,0.166,0.156,0.139,0.119,0.102,0.09,0.081,0.072,0.062,0.054,0.048,0.042,0.036,0.032,0.029,0.026,0.023,0.021,0.019,0.017,0.016,0.014,0.013,0.012,0.011,0.01,0.009]}},"rec":[{"e":0.0,"ser":1.0,"der_m":1.0,"der_i":1.0,"h21":1.0,"h35":1.0,"h43":1.0,"h45":1.0,"pii":1.0,"ion":1.0,"dsvn":1.0},{"e":0.05,"ser":0.89093,"der_m":0.8873,"der_i":0.888,"h21":0.92877,"h35":0.85921,"h43":0.87149,"h45":0.83953,"pii":0.97694,"ion":0.9824,"dsvn":1.0095},{"e":0.1,"ser":0.64866,"der_m":0.5901,"der_i":0.6365,"h21":0.75053,"h35":0.52462,"h43":0.56006,"h45":0.49061,"pii":0.88082,"ion":0.9465,"dsvn":1.0296},{"e":0.15,"ser":0.42144,"der_m":0.3561,"der_i":0.3908,"h21":0.53508,"h35":0.21485,"h43":0.25582,"h45":0.20101,"pii":0.67696,"ion":0.9147,"dsvn":1.0495},{"e":0.2,"ser":0.27306,"der_m":0.2028,"der_i":0.2092,"h21":0.33451,"h35":0.060196,"h43":0.08512,"h45":0.060524,"pii":0.41832,"ion":0.8778,"dsvn":1.0558},{"e":0.25,"ser":0.17969,"der_m":0.07498,"der_i":0.08342,"h21":0.17597,"h35":0.01402,"h43":0.020824,"h45":0.013461,"pii":0.21421,"ion":0.8054,"dsvn":1.0379},{"e":0.3,"ser":0.10703,"der_m":0.02282,"der_i":0.0214,"h21":0.072836,"h35":0.0044737,"h43":0.0032665,"h45":0.0019802,"pii":0.095545,"ion":0.684,"dsvn":0.9908},{"e":0.35,"ser":0.05103,"der_m":0.004467,"der_i":0.004457,"h21":0.022112,"h35":0.0015157,"h43":0.00035391,"h45":0.00020189,"pii":0.036917,"ion":0.5304,"dsvn":0.9197},{"e":0.4,"ser":0.0187,"der_m":0.0004538,"der_i":0.001339,"h21":0.0047459,"h35":0.0003624,"h43":7.0191e-05,"h45":6.4375e-05,"pii":0.012221,"ion":0.3765,"dsvn":0.8359},{"e":0.45,"ser":0.00561,"der_m":2.886e-05,"der_i":0.0004103,"h21":0.00081516,"h35":7.2657e-05,"h43":3.5755e-05,"h45":6.5998e-05,"pii":0.0045408,"ion":0.2471,"dsvn":0.75},{"e":0.5,"ser":0.00158,"der_m":1.64e-05,"der_i":7.543e-05,"h21":0.00017484,"h35":1.1374e-05,"h43":3.7416e-05,"h45":5.1171e-05,"pii":0.0045408,"ion":0.1512,"dsvn":0.6673}]};
+  const LANG = {
+    hit: "迎头双电子碰撞 · DER 爆发",
+    miss: "横向漂移 MISS · 纠缠 75% 存活",
+    snap: "注：该对照组仅在特定 ε 点计算，已自动吸附至最近真实数据点。"
+  };
+  const AVAIL = {
+    full: [0,1,2,3,4,5,6,7,8,9,10],
+    c293: [0, 4],
+    kmax0: [0, 4, 6],
+    vee0: [0, 4, 9]
+  };
+
+  const st = {
+    eIdx: 0, mode: 'full', tab: 'coop', play: true, speed: 1,
+    tFrac: 0, yaw: 0.45, pitch: 0.56, tYaw: 0.45, tPitch: 0.56, zoom: 1.0, autoOrbit: true,
+    drag: false, lx: 0, ly: 0, tr1: [], tr2: [], photons: [], lastBurst: -1, hoverS: null
+  };
+
+  const rootEl = document.documentElement;
+  const themeBtn = document.getElementById('theme-toggle');
+  function applyTheme(t) {
+    rootEl.setAttribute('data-theme', t);
+    themeBtn.textContent = t === 'dark' ? '◐ Obsidian' : '☀ Editorial';
+    drawSpec(); drawLaw();
+  }
+  if (rootEl.classList.contains('light')) applyTheme('light');
+  window.addEventListener('themechange', () => applyTheme(rootEl.classList.contains('light') ? 'light' : 'dark'));
+  themeBtn.addEventListener('click', () => applyTheme(rootEl.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'));
+
+  function nearestIdx(mode, idx) {
+    const arr = AVAIL[mode];
+    let best = arr[0], bd = 99;
+    arr.forEach(a => { const d = Math.abs(a - idx); if (d < bd) { bd = d; best = a; } });
+    return best;
+  }
+  function epsKey(idx) { return DATA.eps[idx].toFixed(2); }
+  function getRun() {
+    const idx = nearestIdx(st.mode, st.eIdx);
+    const k = epsKey(idx);
+    const run = DATA[st.mode][k];
+    const rec = DATA.rec[idx];
+    return { idx, k, eps: DATA.eps[idx], run, rec };
+  }
+
+  function updateUI() {
+    const { idx, eps, run, rec } = getRun();
+    document.getElementById('eps-slider').value = idx;
+    document.getElementById('eps-readout').textContent = 'ε = ' + eps.toFixed(2);
+    document.getElementById('hud-eps').textContent = eps.toFixed(2);
+    const derPct = st.mode === 'c293' && idx === 4 ? '2.82%'
+      : rec.der_m >= 0.01 ? (rec.der_m * 100).toFixed(1) + '%' : (rec.der_m * 100).toExponential(1) + '%';
+    const entPct = st.mode === 'vee0' ? '0.0%'
+      : st.mode === 'c293' && idx === 4 ? '75.1%' : (rec.dsvn * 100).toFixed(1) + '%';
+    document.getElementById('hud-der').textContent = derPct;
+    document.getElementById('hud-ent').textContent = entPct;
+    document.getElementById('hud-s3').textContent = run.c_max.toFixed(2);
+    document.getElementById('kpi-circ').textContent = eps === 0 ? '0.00 (Linear)' : run.c_max.toFixed(2);
+    document.getElementById('kpi-dich').textContent = eps === 0 ? '100% · 100%' : `${derPct} · ${entPct}`;
+
+    const bdg = document.getElementById('state-badge');
+    if (eps < 0.14) {
+      bdg.textContent = '⚡ ' + LANG.hit;
+      bdg.style.background = 'rgba(147,51,234,0.88)';
+    } else {
+      bdg.textContent = '✦ ' + LANG.miss;
+      bdg.style.background = 'rgba(5,150,105,0.86)';
+    }
+    document.querySelectorAll('[data-ep]').forEach(b => b.classList.toggle('active', parseInt(b.dataset.ep) === idx));
+    document.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('active', b.dataset.mode === st.mode));
+    document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab === st.tab));
+    drawSpec(); drawLaw();
+  }
+
+  document.getElementById('eps-slider').addEventListener('input', e => {
+    const raw = parseInt(e.target.value);
+    const snapped = nearestIdx(st.mode, raw);
+    st.eIdx = snapped; st.tr1 = []; st.tr2 = [];
+    if (snapped !== raw) document.getElementById('snap-note').textContent = LANG.snap;
+    updateUI();
+  });
+  document.querySelectorAll('[data-ep]').forEach(b => b.addEventListener('click', () => {
+    const raw = parseInt(b.dataset.ep);
+    st.eIdx = nearestIdx(st.mode, raw); st.tr1 = []; st.tr2 = [];
+    updateUI();
+  }));
+  document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => {
+    st.mode = b.dataset.mode;
+    st.eIdx = nearestIdx(st.mode, st.eIdx);
+    st.tr1 = []; st.tr2 = [];
+    document.getElementById('snap-note').textContent =
+      st.mode === 'c293' ? '293ch (l_max=4, L_max=6, K_max=8, Δt=0.005) · 58.8M unknowns · ε = 0.00, 0.20' :
+      st.mode === 'kmax0' ? 'Monopole-Only K_max=0 (V_ee = 1/max(r1,r2)) · ε = 0.00, 0.20, 0.30' :
+      st.mode === 'vee0' ? 'Uncorrelated Control (V_ee = 0) · ε = 0.00, 0.20, 0.45' :
+      '400 nm · I = 0.90×10¹⁵ W/cm² · 112ch (22.5M unk) · 11 ellipticities';
+    updateUI();
+  }));
+  document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => {
+    st.tab = b.dataset.tab;
+    document.getElementById('bot-sub').textContent = st.tab === 'coop' ? 'α_SER=30.8 · α_DER=65.6 · [Y_SER]²' : 'DER ↓ 6.1×10⁴× · P_II ↓ 220× · ΔS_vN 67–75%';
+    updateUI();
+  }));
+  document.querySelectorAll('[data-cam]').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('[data-cam]').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    if (b.dataset.cam === '3d') { st.tYaw = 0.45; st.tPitch = 0.56; }
+    if (b.dataset.cam === 'top') { st.tYaw = 0.0; st.tPitch = 1.46; st.autoOrbit = false; document.getElementById('btn-auto').classList.remove('active'); }
+    if (b.dataset.cam === 'side') { st.tYaw = 0.0; st.tPitch = 0.08; st.autoOrbit = false; document.getElementById('btn-auto').classList.remove('active'); }
+  }));
+  document.getElementById('btn-auto').addEventListener('click', e => { st.autoOrbit = !st.autoOrbit; e.target.classList.toggle('active', st.autoOrbit); });
+  document.getElementById('btn-play').addEventListener('click', e => { st.play = !st.play; e.target.textContent = st.play ? '❚❚' : '▶'; });
+  document.querySelectorAll('[data-spd]').forEach(b => b.addEventListener('click', () => {
+    st.speed = parseFloat(b.dataset.spd);
+    document.querySelectorAll('[data-spd]').forEach(x => x.classList.toggle('active', x === b));
+  }));
+  const scrub = document.getElementById('scrub');
+  scrub.addEventListener('input', () => { st.tFrac = parseFloat(scrub.value) / 1000; st.tr1 = []; st.tr2 = []; });
+
+  // 3D Elliptical Chamber
+  const c3d = document.getElementById('c3d'), ctx3 = c3d.getContext('2d');
+  c3d.addEventListener('pointerdown', e => { st.drag = true; st.lx = e.clientX; st.ly = e.clientY; st.autoOrbit = false; document.getElementById('btn-auto').classList.remove('active'); c3d.setPointerCapture(e.pointerId); });
+  c3d.addEventListener('pointermove', e => {
+    if (!st.drag) return;
+    st.tYaw += (e.clientX - st.lx) * 0.008;
+    st.tPitch = Math.max(-1.48, Math.min(1.48, st.tPitch + (e.clientY - st.ly) * 0.008));
+    st.lx = e.clientX; st.ly = e.clientY;
+  });
+  c3d.addEventListener('pointerup', () => st.drag = false);
+  c3d.addEventListener('wheel', e => { e.preventDefault(); st.zoom = Math.max(0.65, Math.min(1.65, st.zoom - e.deltaY * 0.0008)); }, { passive: false });
+
+  function proj(x, y, z, W, H) {
+    // Polarization plane is (x, z) horizontally so pitch=1.46 looks straight down onto xy polarization plane!
+    const cy = Math.cos(st.yaw), sy = Math.sin(st.yaw);
+    const cp = Math.cos(st.pitch), sp = Math.sin(st.pitch);
+    const x1 = x * cy - z * sy;
+    const z1 = x * sy + z * cy;
+    const y2 = y * cp - z1 * sp;
+    const z2 = y * sp + z1 * cp;
+    const d = 3.25 / (3.25 - z2);
+    const s = Math.min(W, H) * 0.37 * st.zoom * d;
+    return { sx: W * 0.5 + x1 * s, sy: H * 0.52 - y2 * s, z: z2, s };
+  }
+
+  function render3D(dtSec) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const W = c3d.clientWidth, H = c3d.clientHeight;
+    if (c3d.width !== Math.round(W * dpr) || c3d.height !== Math.round(H * dpr)) {
+      c3d.width = Math.round(W * dpr); c3d.height = Math.round(H * dpr);
+    }
+    ctx3.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx3.fillStyle = '#08080e'; ctx3.fillRect(0, 0, W, H);
+
+    if (st.autoOrbit) st.tYaw += dtSec * 0.22;
+    st.yaw += (st.tYaw - st.yaw) * 0.1;
+    st.pitch += (st.tPitch - st.pitch) * 0.1;
+    if (st.play) {
+      st.tFrac += dtSec * 0.10 * st.speed;
+      if (st.tFrac >= 1) { st.tFrac = 0; st.lastBurst = -1; st.tr1 = []; st.tr2 = []; }
+      scrub.value = Math.round(st.tFrac * 1000);
+    }
+
+    const { eps, run, rec } = getRun();
+    const normFac = 1.0 / Math.sqrt(1 + eps * eps);
+    const env = Math.pow(Math.sin(Math.PI * st.tFrac), 2);
+    const phi = st.tFrac * 8 * Math.PI * 2;
+    const p0 = proj(0, 0, 0, W, H);
+
+    // Resilient 6D Emerald Entanglement Aura (stays alive at 67-75% even when DER collapses!)
+    const entAlive = st.mode === 'vee0' ? 0 : (0.35 + 0.65 * Math.min(1, rec.dsvn)) * (0.35 + 0.65 * env);
+    if (entAlive > 0.01) {
+      const rHalo = Math.min(W, H) * (0.24 + 0.14 * entAlive);
+      const gh = ctx3.createRadialGradient(p0.sx, p0.sy, 8, p0.sx, p0.sy, rHalo);
+      gh.addColorStop(0, `rgba(52,211,153,${(0.28 * entAlive).toFixed(2)})`);
+      gh.addColorStop(0.55, `rgba(16,185,129,${(0.09 * entAlive).toFixed(2)})`);
+      gh.addColorStop(1, 'rgba(8,8,14,0)');
+      ctx3.fillStyle = gh; ctx3.beginPath(); ctx3.arc(p0.sx, p0.sy, rHalo, 0, Math.PI * 2); ctx3.fill();
+    }
+
+    // Draw polarization xy-plane grid + Elliptical Laser Field Trajectory!
+    ctx3.strokeStyle = 'rgba(255,255,255,0.06)'; ctx3.lineWidth = 1;
+    ctx3.beginPath();
+    for (let i = 0; i <= 72; i++) {
+      const a = (i / 72) * Math.PI * 2;
+      const p = proj(Math.cos(a), 0, Math.sin(a), W, H);
+      i === 0 ? ctx3.moveTo(p.sx, p.sy) : ctx3.lineTo(p.sx, p.sy);
+    }
+    ctx3.stroke();
+
+    // Glowing Laser Ellipse E(t)
+    ctx3.save();
+    ctx3.strokeStyle = 'rgba(251,146,60,0.48)'; ctx3.lineWidth = 1.8; ctx3.setLineDash([5, 4]);
+    ctx3.beginPath();
+    const rxE = 0.92 * normFac, ryE = Math.max(0.015, 0.92 * eps * normFac);
+    for (let i = 0; i <= 72; i++) {
+      const a = (i / 72) * Math.PI * 2;
+      const p = proj(rxE * Math.cos(a), 0, ryE * Math.sin(a), W, H);
+      i === 0 ? ctx3.moveTo(p.sx, p.sy) : ctx3.lineTo(p.sx, p.sy);
+    }
+    ctx3.stroke(); ctx3.restore();
+
+    // Instantaneous rotating electric field arrow E(t)
+    const ex = rxE * Math.cos(phi) * (0.25 + 0.75 * env);
+    const ez_pol = ryE * Math.sin(phi) * (0.25 + 0.75 * env);
+    const pe = proj(ex, 0, ez_pol, W, H);
+    ctx3.strokeStyle = 'rgba(251,191,36,0.75)'; ctx3.lineWidth = 2;
+    ctx3.beginPath(); ctx3.moveTo(p0.sx, p0.sy); ctx3.lineTo(pe.sx, pe.sy); ctx3.stroke();
+
+    // Electron 1 & Electron 2 6D trajectories showing transverse miss growing with eps!
+    const missY = eps * 0.78 * (0.35 + 0.65 * env);
+    const e1 = {
+      x: 0.85 * normFac * Math.sin(phi) * (0.2 + 0.8 * env),
+      y: 0.08 * Math.sin(phi * 1.5),
+      z: (0.85 * eps * normFac * (-Math.cos(phi) + 0.65) + missY * 0.45) * (0.2 + 0.8 * env)
+    };
+    const e2 = {
+      x: -0.78 * normFac * Math.sin(phi + 0.15) * (0.15 + 0.85 * env),
+      y: -0.08 * Math.sin(phi * 1.5),
+      z: (-0.78 * eps * normFac * (-Math.cos(phi + 0.15) + 0.65) - missY * 0.45) * (0.15 + 0.85 * env)
+    };
+
+    if (st.play) {
+      st.tr1.push({ ...e1 }); if (st.tr1.length > 42) st.tr1.shift();
+      st.tr2.push({ ...e2 }); if (st.tr2.length > 42) st.tr2.shift();
+      // Trigger DER flash near zero-crossing proportional to actual DER yield!
+      const cycIdx = Math.floor(phi / Math.PI);
+      if (cycIdx > st.lastBurst && env > 0.35 && st.mode !== 'vee0') {
+        st.lastBurst = cycIdx;
+        const strength = Math.pow(rec.der_m, 0.25); // perceptual visibility scaling
+        if (strength > 0.08) st.photons.push({ r: 0.05, maxR: 0.45 + 0.7 * strength, strength, circ: run.c_max });
+      }
+    }
+
+    const drawTrail = (arr, col) => {
+      for (let i = 1; i < arr.length; i++) {
+        const a = proj(arr[i-1].x, arr[i-1].y, arr[i-1].z, W, H);
+        const b = proj(arr[i].x, arr[i].y, arr[i].z, W, H);
+        ctx3.strokeStyle = col.replace('A', (i / arr.length * 0.7).toFixed(2));
+        ctx3.lineWidth = 1.2 + (i / arr.length) * 2.0;
+        ctx3.beginPath(); ctx3.moveTo(a.sx, a.sy); ctx3.lineTo(b.sx, b.sy); ctx3.stroke();
+      }
+    };
+    drawTrail(st.tr1, 'rgba(56,189,248,A)');
+    drawTrail(st.tr2, 'rgba(251,146,60,A)');
+
+    // Resilient Ion-Photoelectron Entanglement Filament (e1 <-> He2+ <-> e2)
+    const p1 = proj(e1.x, e1.y, e1.z, W, H);
+    const p2 = proj(e2.x, e2.y, e2.z, W, H);
+    if (entAlive > 0.02) {
+      ctx3.save();
+      ctx3.strokeStyle = `rgba(52,211,153,${(0.35 + 0.55 * entAlive).toFixed(2)})`;
+      ctx3.lineWidth = 1.6 + 1.8 * entAlive; ctx3.setLineDash([3, 5]);
+      ctx3.beginPath(); ctx3.moveTo(p1.sx, p1.sy); ctx3.lineTo(p0.sx, p0.sy); ctx3.lineTo(p2.sx, p2.sy); ctx3.stroke();
+      ctx3.restore();
+    }
+
+    // DER Shockwaves (violet -> golden spiral if high circularity!)
+    st.photons = st.photons.filter(phObj => {
+      phObj.r += dtSec * 1.05;
+      const a = Math.max(0, 1 - phObj.r / phObj.maxR) * phObj.strength;
+      if (a <= 0.01) return false;
+      ctx3.strokeStyle = phObj.circ > 0.5 ? `rgba(251,191,36,${a.toFixed(2)})` : `rgba(192,132,252,${a.toFixed(2)})`;
+      ctx3.lineWidth = 2.5 * a;
+      ctx3.beginPath(); ctx3.arc(p0.sx, p0.sy, phObj.r * Math.min(W, H) * 0.4, 0, Math.PI * 2); ctx3.stroke();
+      return true;
+    });
+
+    const balls = [
+      { p: p0, r: 15, c1: '#ffffff', c2: eps > 0.14 ? '#10b981' : '#a855f7', lbl: 'He²⁺' },
+      { p: p1, r: 13.5, c1: '#e0f2fe', c2: '#38bdf8', lbl: 'e₁⁻' },
+      { p: p2, r: 13.5, c1: '#ffedd5', c2: '#fb923c', lbl: 'e₂⁻' }
+    ].sort((a, b) => a.p.z - b.p.z);
+    balls.forEach(b => {
+      const g = ctx3.createRadialGradient(b.p.sx, b.p.sy, 1, b.p.sx, b.p.sy, b.r * 2.3);
+      g.addColorStop(0, b.c1); g.addColorStop(0.38, b.c2); g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx3.fillStyle = g; ctx3.beginPath(); ctx3.arc(b.p.sx, b.p.sy, b.r * 2.3, 0, Math.PI * 2); ctx3.fill();
+      ctx3.fillStyle = b.c1; ctx3.beginPath(); ctx3.arc(b.p.sx, b.p.sy, b.r * 0.42, 0, Math.PI * 2); ctx3.fill();
+      ctx3.fillStyle = 'rgba(244,244,245,0.88)'; ctx3.font = '600 11px ui-monospace, monospace';
+      ctx3.fillText(b.lbl, b.p.sx + b.r * 0.72, b.p.sy + 4);
+    });
+
+    // Mini Circularity Indicator bottom-right inside 3D canvas
+    const cx = W - 56, cy = H - 52, cr = 24;
+    ctx3.strokeStyle = 'rgba(255,255,255,0.14)'; ctx3.lineWidth = 1.5;
+    ctx3.beginPath(); ctx3.arc(cx, cy, cr, 0, Math.PI * 2); ctx3.stroke();
+    ctx3.strokeStyle = '#fbbf24'; ctx3.lineWidth = 2;
+    ctx3.beginPath(); ctx3.ellipse(cx, cy, cr * 0.85, Math.max(2, cr * 0.85 * run.c_max), 0, 0, Math.PI * 2); ctx3.stroke();
+    ctx3.fillStyle = '#fde68a'; ctx3.font = '600 9.5px ui-monospace, monospace'; ctx3.textAlign = 'center';
+    ctx3.fillText('|S₃|/S₀=' + run.c_max.toFixed(2), cx, cy + cr + 14); ctx3.textAlign = 'left';
+  }
+
+  // Spectrum Chart
+  const cSpec = document.getElementById('cSpec'), ctxS = cSpec.getContext('2d'), tipS = document.getElementById('tip-spec');
+  function drawSpec() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const W = cSpec.clientWidth, H = cSpec.clientHeight;
+    if (!W || !H) return;
+    cSpec.width = Math.round(W * dpr); cSpec.height = Math.round(H * dpr);
+    ctxS.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const light = rootEl.getAttribute('data-theme') === 'light';
+    const pad = { l: 42, r: 14, t: 12, b: 26 };
+    const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+    ctxS.clearRect(0, 0, W, H);
+    const xOf = e => pad.l + (e / 180) * pw;
+    const yOf = lg => pad.t + ph - ((Math.max(-17.5, Math.min(0.5, lg)) + 17.5) / 18.0) * ph;
+
+    // DER shaded band 100..155 eV
+    ctxS.fillStyle = light ? 'rgba(124,58,237,0.08)' : 'rgba(168,85,247,0.12)';
+    ctxS.fillRect(xOf(100), pad.t, xOf(155) - xOf(100), ph);
+
+    ctxS.strokeStyle = light ? 'rgba(25,24,23,0.08)' : 'rgba(255,255,255,0.06)';
+    [-16, -12, -8, -4, 0].forEach(v => {
+      const y = yOf(v); ctxS.beginPath(); ctxS.moveTo(pad.l, y); ctxS.lineTo(W - pad.r, y); ctxS.stroke();
+      ctxS.fillStyle = light ? '#78716c' : '#71717a'; ctxS.font = '10px ui-monospace, monospace';
+      ctxS.fillText('10' + (v === 0 ? '⁰' : v), 4, y + 3);
+    });
+    [0, 45, 90, 135, 180].forEach(e => {
+      ctxS.fillStyle = light ? '#78716c' : '#71717a'; ctxS.fillText(e + ' eV', xOf(e) - 12, H - 6);
+    });
+
+    const { k, run } = getRun();
+    const plot = (sp, col, lw, dash=[]) => {
+      if (!sp) return;
+      ctxS.save(); ctxS.strokeStyle = col; ctxS.lineWidth = lw; ctxS.setLineDash(dash);
+      ctxS.beginPath();
+      DATA.e.forEach((e, i) => { const x = xOf(e), y = yOf(sp[i]); i === 0 ? ctxS.moveTo(x, y) : ctxS.lineTo(x, y); });
+      ctxS.stroke(); ctxS.restore();
+    };
+    // Reference eps=0.00 ghost & V_ee=0 control
+    plot(DATA.full['0.00'].sp, light ? 'rgba(25,24,23,0.22)' : 'rgba(255,255,255,0.20)', 1.1, []);
+    const v0 = DATA.vee0[k] || DATA.vee0['0.00'];
+    plot(v0.sp, light ? '#e11d48' : '#fb7185', 1.2, [4, 3]);
+    const activeCol = st.mode === 'c293' ? (light ? '#b45309' : '#fbbf24') : st.mode === 'kmax0' ? (light ? '#059669' : '#34d399') : st.mode === 'vee0' ? (light ? '#e11d48' : '#fb7185') : (light ? '#7c3aed' : '#c084fc');
+    plot(run.sp, activeCol, 2.3, []);
+
+    ctxS.font = '600 9.5px ui-monospace, monospace';
+    ctxS.fillStyle = light ? '#0284c7' : '#38bdf8'; ctxS.fillText('SER 67 eV', xOf(67) + 3, pad.t + 11);
+    ctxS.fillStyle = light ? '#7c3aed' : '#c084fc'; ctxS.fillText('DER 100–155 eV', xOf(102), pad.t + 11);
+    if (st.hoverS !== null) {
+      const hx = xOf(DATA.e[st.hoverS]);
+      ctxS.strokeStyle = light ? 'rgba(25,24,23,0.32)' : 'rgba(255,255,255,0.35)';
+      ctxS.beginPath(); ctxS.moveTo(hx, pad.t); ctxS.lineTo(hx, pad.t + ph); ctxS.stroke();
+    }
+  }
+
+  cSpec.addEventListener('pointermove', e => {
+    const rect = cSpec.getBoundingClientRect();
+    const frac = Math.max(0, Math.min(1, (e.clientX - rect.left - 42) / (rect.width - 56)));
+    const idx = Math.round(frac * (DATA.e.length - 1));
+    st.hoverS = idx;
+    const { k, run } = getRun();
+    const ev = DATA.e[idx];
+    tipS.style.display = 'block';
+    tipS.style.left = Math.min(rect.width - 175, Math.max(44, e.clientX - rect.left + 12)) + 'px';
+    tipS.style.top = '36px';
+    tipS.innerHTML = `<b>${ev} eV</b> (H${Math.round(ev/3.10)})<br>Active (ε=${k}): 10<sup>${run.sp[idx]}</sup><br>ε=0.00 Ref: 10<sup>${DATA.full['0.00'].sp[idx]}</sup><br>V_ee=0: 10<sup>${(DATA.vee0[k]||DATA.vee0['0.00']).sp[idx]}</sup>`;
+    drawSpec();
+  });
+  cSpec.addEventListener('pointerleave', () => { st.hoverS = null; tipS.style.display = 'none'; drawSpec(); });
+
+  // Bottom Chart: Cooperative Law OR Recollision vs Entanglement Dichotomy
+  const cLaw = document.getElementById('cLaw'), ctxL = cLaw.getContext('2d'), tipL = document.getElementById('tip-law');
+  function drawLaw() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const W = cLaw.clientWidth, H = cLaw.clientHeight;
+    if (!W || !H) return;
+    cLaw.width = Math.round(W * dpr); cLaw.height = Math.round(H * dpr);
+    ctxL.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const light = rootEl.getAttribute('data-theme') === 'light';
+    const pad = { l: 42, r: 16, t: 12, b: 26 };
+    const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+    ctxL.clearRect(0, 0, W, H);
+    const xOf = ep => pad.l + (ep / 0.50) * pw;
+    const { eps, rec } = getRun();
+
+    [0.0, 0.1, 0.2, 0.3, 0.4, 0.5].forEach(ep => {
+      ctxL.fillStyle = light ? '#78716c' : '#71717a'; ctxL.font = '10px ui-monospace, monospace';
+      ctxL.fillText(ep.toFixed(1), xOf(ep) - 8, H - 6);
+    });
+
+    if (st.tab === 'coop') {
+      const yOf = lg => pad.t + ph - ((Math.max(-5, Math.min(0.2, lg)) + 5) / 5.2) * ph;
+      ctxL.strokeStyle = light ? 'rgba(25,24,23,0.08)' : 'rgba(255,255,255,0.06)';
+      [-5, -4, -3, -2, -1, 0].forEach(v => {
+        const y = yOf(v); ctxL.beginPath(); ctxL.moveTo(pad.l, y); ctxL.lineTo(W - pad.r, y); ctxL.stroke();
+        ctxL.fillStyle = light ? '#78716c' : '#71717a'; ctxL.fillText('10' + (v === 0 ? '⁰' : v), 4, y + 3);
+      });
+
+      // Theoretical 1e & 2e square law
+      const drawFn = (fn, col, dash) => {
+        ctxL.save(); ctxL.strokeStyle = col; ctxL.lineWidth = 1.5; ctxL.setLineDash(dash);
+        ctxL.beginPath();
+        for (let i = 0; i <= 60; i++) {
+          const ep = (i / 60) * 0.50;
+          const x = xOf(ep), y = yOf(Math.log10(Math.max(1e-6, fn(ep))));
+          i === 0 ? ctxL.moveTo(x, y) : ctxL.lineTo(x, y);
+        }
+        ctxL.stroke(); ctxL.restore();
+      };
+      drawFn(ep => Math.exp(-30.8 * ep * ep), light ? 'rgba(2,132,199,0.55)' : 'rgba(56,189,248,0.55)', [3, 3]);
+      drawFn(ep => Math.exp(-61.5 * ep * ep), light ? '#191817' : '#f4f4f5', [5, 4]);
+
+      // Data series: SER H21 & DER H45
+      const drawPts = (key, col) => {
+        ctxL.strokeStyle = col; ctxL.fillStyle = col; ctxL.lineWidth = 2.1;
+        ctxL.beginPath();
+        DATA.rec.forEach((r, i) => { const x = xOf(r.e), y = yOf(Math.log10(Math.max(1e-6, r[key]))); i === 0 ? ctxL.moveTo(x, y) : ctxL.lineTo(x, y); });
+        ctxL.stroke();
+        DATA.rec.forEach(r => { const x = xOf(r.e), y = yOf(Math.log10(Math.max(1e-6, r[key]))); ctxL.beginPath(); ctxL.arc(x, y, 3, 0, Math.PI*2); ctxL.fill(); });
+      };
+      drawPts('h21', light ? '#0284c7' : '#38bdf8');
+      drawPts('h45', light ? '#7c3aed' : '#c084fc');
+
+      // 293ch gold star at eps=0.20 (ratio 0.0465 -> -1.333)
+      ctxL.fillStyle = light ? '#b45309' : '#fbbf24';
+      ctxL.beginPath(); ctxL.arc(xOf(0.20), yOf(Math.log10(0.0465)), 5.5, 0, Math.PI * 2); ctxL.fill();
+
+      // Active eps vertical cursor
+      const cx = xOf(eps);
+      ctxL.strokeStyle = light ? '#d97706' : '#fb923c'; ctxL.lineWidth = 1.5;
+      ctxL.beginPath(); ctxL.moveTo(cx, pad.t); ctxL.lineTo(cx, pad.t + ph); ctxL.stroke();
+
+      ctxL.font = '600 9.5px ui-monospace, monospace';
+      ctxL.fillStyle = light ? '#0284c7' : '#38bdf8'; ctxL.fillText('● SER H21', pad.l + 8, pad.t + ph - 26);
+      ctxL.fillStyle = light ? '#7c3aed' : '#c084fc'; ctxL.fillText('● DER H45', pad.l + 8, pad.t + ph - 14);
+      ctxL.fillStyle = light ? '#191817' : '#e4e4e7'; ctxL.fillText('-- [Y_SER]²', pad.l + 8, pad.t + ph - 2);
+    } else {
+      // Dichotomy: linear 0..1.15 for Entanglement vs log-ish / normalized DER & P_II
+      const yLin = v => pad.t + ph - (Math.max(0, Math.min(1.15, v)) / 1.15) * ph;
+      ctxL.strokeStyle = light ? 'rgba(25,24,23,0.08)' : 'rgba(255,255,255,0.06)';
+      [0, 0.25, 0.5, 0.75, 1.0].forEach(v => {
+        const y = yLin(v); ctxL.beginPath(); ctxL.moveTo(pad.l, y); ctxL.lineTo(W - pad.r, y); ctxL.stroke();
+        ctxL.fillStyle = light ? '#78716c' : '#71717a'; ctxL.fillText(Math.round(v*100) + '%', 4, y + 3);
+      });
+      const drawLin = (key, col, lw) => {
+        ctxL.strokeStyle = col; ctxL.fillStyle = col; ctxL.lineWidth = lw;
+        ctxL.beginPath();
+        DATA.rec.forEach((r, i) => { const x = xOf(r.e), y = yLin(r[key]); i === 0 ? ctxL.moveTo(x, y) : ctxL.lineTo(x, y); });
+        ctxL.stroke();
+        DATA.rec.forEach(r => { const x = xOf(r.e), y = yLin(r[key]); ctxL.beginPath(); ctxL.arc(x, y, 2.8, 0, Math.PI*2); ctxL.fill(); });
+      };
+      drawLin('der_i', light ? '#7c3aed' : '#c084fc', 2.0);
+      drawLin('pii', light ? '#d97706' : '#fb923c', 1.9);
+      drawLin('dsvn', light ? '#059669' : '#34d399', 2.6);
+
+      // 293ch gold star (75.1% entanglement vs 2.8% DER at eps=0.20)
+      ctxL.fillStyle = light ? '#b45309' : '#fbbf24';
+      ctxL.beginPath(); ctxL.arc(xOf(0.20), yLin(0.751), 5.5, 0, Math.PI * 2); ctxL.fill();
+
+      const cx = xOf(eps);
+      ctxL.strokeStyle = light ? '#d97706' : '#fb923c'; ctxL.lineWidth = 1.5;
+      ctxL.beginPath(); ctxL.moveTo(cx, pad.t); ctxL.lineTo(cx, pad.t + ph); ctxL.stroke();
+
+      ctxL.font = '600 9.5px ui-monospace, monospace';
+      ctxL.fillStyle = light ? '#059669' : '#34d399'; ctxL.fillText('● ΔS_vN (67–75%)', W - 132, pad.t + 12);
+      ctxL.fillStyle = light ? '#d97706' : '#fb923c'; ctxL.fillText('● P_II (↓220×)', W - 132, pad.t + 24);
+      ctxL.fillStyle = light ? '#7c3aed' : '#c084fc'; ctxL.fillText('● DER (↓10⁴×)', W - 132, pad.t + 36);
+    }
+  }
+
+  cLaw.addEventListener('pointermove', e => {
+    const rect = cLaw.getBoundingClientRect();
+    const frac = Math.max(0, Math.min(1, (e.clientX - rect.left - 42) / (rect.width - 58)));
+    const idx = Math.round(frac * 10);
+    const r = DATA.rec[idx];
+    tipL.style.display = 'block';
+    tipL.style.left = Math.min(rect.width - 185, Math.max(44, e.clientX - rect.left + 12)) + 'px';
+    tipL.style.top = '36px';
+    tipL.innerHTML = `<b>ε = ${r.e.toFixed(2)}</b><br>SER H21: ${(r.h21*100).toFixed(2)}%<br>DER H45: ${(r.h45*100).toExponential(2)}%<br>P_II: ${(r.pii*100).toFixed(2)}%<br>ΔS_vN: <b>${(r.dsvn*100).toFixed(1)}%</b>`;
+  });
+  cLaw.addEventListener('pointerleave', () => tipL.style.display = 'none');
+
+  let prevTs = performance.now();
+  function loop(ts) {
+    const dt = Math.min(0.05, (ts - prevTs) / 1000); prevTs = ts;
+    render3D(dt);
+    requestAnimationFrame(loop);
+  }
+  window.addEventListener('resize', () => { drawSpec(); drawLaw(); });
+  updateUI();
+  requestAnimationFrame(loop);
+  </script>
+</body>
+</html>

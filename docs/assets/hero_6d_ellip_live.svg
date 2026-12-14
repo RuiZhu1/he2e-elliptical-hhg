@@ -1,0 +1,172 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 520" width="1200" height="520" role="img" aria-label="Full 6D Elliptical Helium Cooperative Law and Resilient Entanglement Live Animation">
+  <defs>
+    <linearGradient id="bg2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#07070B"/>
+      <stop offset="55%" stop-color="#0B0B13"/>
+      <stop offset="100%" stop-color="#080A10"/>
+    </linearGradient>
+    <radialGradient id="entHalo" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#34D399" stop-opacity="0.38"/>
+      <stop offset="55%" stop-color="#10B981" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#10B981" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="derFlash2" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#C084FC" stop-opacity="0.5"/>
+      <stop offset="100%" stop-color="#A855F7" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="g2" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="3.5" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <style>
+      .f-sans { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", sans-serif; }
+      .f-mono { font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace; }
+      /* Left sub-chamber: Linear eps=0 head-on collision */
+      @keyframes lin1 {
+        0%, 100% { transform: translate(0px, 0px); }
+        25% { transform: translate(86px, -6px); }
+        50% { transform: translate(0px, 0px); }
+        75% { transform: translate(-86px, 6px); }
+      }
+      @keyframes lin2 {
+        0%, 100% { transform: translate(0px, 0px); }
+        25% { transform: translate(-78px, 6px); }
+        50% { transform: translate(0px, 0px); }
+        75% { transform: translate(78px, -6px); }
+      }
+      @keyframes linShock {
+        0%, 44% { r: 6; opacity: 0; stroke-width: 3; }
+        50% { r: 14; opacity: 0.95; stroke-width: 2.8; }
+        84% { r: 95; opacity: 0; stroke-width: 0.6; }
+        100% { r: 95; opacity: 0; }
+      }
+      /* Right sub-chamber: Elliptical eps=0.25 transverse drift miss */
+      @keyframes ell1 {
+        0%   { transform: translate(82px, -38px); }
+        25%  { transform: translate(0px, -48px); }
+        50%  { transform: translate(-82px, -22px); }
+        75%  { transform: translate(0px, 44px); }
+        100% { transform: translate(82px, -38px); }
+      }
+      @keyframes ell2 {
+        0%   { transform: translate(-74px, 38px); }
+        25%  { transform: translate(0px, 46px); }
+        50%  { transform: translate(74px, 24px); }
+        75%  { transform: translate(0px, -44px); }
+        100% { transform: translate(-74px, 38px); }
+      }
+      @keyframes haloBreath {
+        0%, 100% { opacity: 0.65; transform: scale(0.95); }
+        50% { opacity: 1.0; transform: scale(1.07); }
+      }
+      @keyframes rotVec {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+      }
+      @keyframes epsScan {
+        0% { transform: translateX(0px); }
+        50% { transform: translateX(460px); }
+        100% { transform: translateX(0px); }
+      }
+      .l-e1 { animation: lin1 4.2s ease-in-out infinite; }
+      .l-e2 { animation: lin2 4.2s ease-in-out infinite; }
+      .l-sh { animation: linShock 4.2s ease-out infinite; }
+      .r-e1 { animation: ell1 4.2s linear infinite; }
+      .r-e2 { animation: ell2 4.2s linear infinite; }
+      .halo { animation: haloBreath 3.2s ease-in-out infinite; transform-origin: 432px 266px; }
+      .e-scan { animation: epsScan 7.5s ease-in-out infinite; }
+    </style>
+  </defs>
+
+  <rect width="1200" height="520" rx="22" fill="url(#bg2)"/>
+  <rect x="0.75" y="0.75" width="1198.5" height="518.5" rx="21.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.09" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="36" y="42" fill="#A1A1AA" font-size="11" letter-spacing="2.2" class="f-sans" font-weight="600">PHYSICAL REVIEW LETTERS DRAFT · FULL 6D VELOCITY-GAUGE TDSE · 58.8M UNKNOWNS</text>
+  <text x="36" y="74" fill="#F5F5F7" font-size="25" letter-spacing="-0.6" class="f-sans" font-weight="600">Cooperative Two-Electron Ellipticity Law &amp; Resilient 6D Entanglement</text>
+  <rect x="944" y="24" width="220" height="28" rx="14" fill="#34D399" fill-opacity="0.14" stroke="#34D399" stroke-opacity="0.45"/>
+  <circle cx="961" cy="38" r="4" fill="#34D399"/>
+  <text x="973" y="42" fill="#A7F3D0" font-size="11.5" class="f-mono" font-weight="600">Y_DER ≈ [Y_SER]² · LIVE</text>
+
+  <!-- LEFT SPLIT-SCREEN: eps=0 vs eps=0.25 -->
+  <rect x="34" y="98" width="532" height="390" rx="18" fill="#101017" stroke="#FFFFFF" stroke-opacity="0.08"/>
+  <line x1="300" y1="112" x2="300" y2="424" stroke="#FFFFFF" stroke-opacity="0.08" stroke-dasharray="3 5"/>
+
+  <!-- Sub-chamber A: eps = 0.00 -->
+  <text x="167" y="124" text-anchor="middle" fill="#E9D5FF" font-size="12.5" class="f-sans" font-weight="600">ε = 0.00 · Head-On Recollision</text>
+  <text x="167" y="141" text-anchor="middle" fill="#71717A" font-size="10.5" class="f-mono">Both electrons hit core → DER bright</text>
+  <circle cx="167" cy="266" r="95" fill="url(#derFlash2)" opacity="0.45"/>
+  <line x1="65" y1="266" x2="269" y2="266" stroke="#FFFFFF" stroke-opacity="0.12" stroke-dasharray="4 5"/>
+  <circle cx="167" cy="266" r="10" fill="none" stroke="#C084FC" class="l-sh" filter="url(#g2)"/>
+  <circle cx="167" cy="266" r="9" fill="#F5F3FF" filter="url(#g2)"/>
+  <circle cx="167" cy="266" r="5" fill="#A855F7"/>
+  <g class="l-e1"><circle cx="167" cy="266" r="7" fill="#38BDF8" stroke="#E0F2FE" stroke-width="1.8" filter="url(#g2)"/></g>
+  <g class="l-e2"><circle cx="167" cy="266" r="7" fill="#FB923C" stroke="#FFEDD5" stroke-width="1.8" filter="url(#g2)"/></g>
+  <rect x="78" y="380" width="178" height="24" rx="12" fill="#A855F7" fill-opacity="0.18" stroke="#C084FC" stroke-opacity="0.45"/>
+  <text x="167" y="396" text-anchor="middle" fill="#E9D5FF" font-size="10.5" class="f-mono">DER 1.18×10⁵× &gt; V_ee=0</text>
+
+  <!-- Sub-chamber B: eps = 0.25..0.45 -->
+  <text x="432" y="124" text-anchor="middle" fill="#A7F3D0" font-size="12.5" class="f-sans" font-weight="600">ε = 0.25–0.45 · Transverse Miss</text>
+  <text x="432" y="141" text-anchor="middle" fill="#71717A" font-size="10.5" class="f-mono">DER collapses &gt;10⁴× · ΔS_vN holds 75%</text>
+  <!-- Resilient Emerald Entanglement Halo -->
+  <circle cx="432" cy="266" r="104" fill="url(#entHalo)" class="halo"/>
+  <!-- Elliptical Laser Field Trajectory -->
+  <ellipse cx="432" cy="266" rx="88" ry="44" fill="none" stroke="#F59E0B" stroke-opacity="0.45" stroke-width="1.6" stroke-dasharray="5 4"/>
+  <circle cx="432" cy="266" r="8" fill="#E4E4E7"/>
+  <circle cx="432" cy="266" r="4" fill="#10B981"/>
+  <g class="r-e1"><circle cx="432" cy="266" r="7" fill="#38BDF8" stroke="#E0F2FE" stroke-width="1.8" filter="url(#g2)"/></g>
+  <g class="r-e2"><circle cx="432" cy="266" r="7" fill="#FB923C" stroke="#FFEDD5" stroke-width="1.8" filter="url(#g2)"/></g>
+  <rect x="336" y="380" width="192" height="24" rx="12" fill="#10B981" fill-opacity="0.18" stroke="#34D399" stroke-opacity="0.5"/>
+  <text x="432" y="396" text-anchor="middle" fill="#A7F3D0" font-size="10.5" class="f-mono">6D ENTANGLEMENT: 75% ALIVE</text>
+
+  <!-- Bottom KPI bar on left -->
+  <line x1="52" y1="436" x2="548" y2="436" stroke="#FFFFFF" stroke-opacity="0.07"/>
+  <text x="52" y="458" fill="#71717A" font-size="10.5" class="f-sans">α_DER / α_SER</text>
+  <text x="52" y="476" fill="#E9D5FF" font-size="14" class="f-mono" font-weight="600">2.13 (≈ 2.0)</text>
+  <text x="200" y="458" fill="#71717A" font-size="10.5" class="f-sans">HALF-WIDTH ε₁/₂</text>
+  <text x="200" y="476" fill="#7DD3FC" font-size="14" class="f-mono" font-weight="600">0.150 → 0.103</text>
+  <text x="372" y="458" fill="#71717A" font-size="10.5" class="f-sans">DER CIRCULARITY</text>
+  <text x="372" y="476" fill="#FDBA74" font-size="14" class="f-mono" font-weight="600">|S₃|/S₀ → 0.92</text>
+
+  <!-- RIGHT TOP: Cooperative Ellipticity Law -->
+  <rect x="586" y="98" width="580" height="262" rx="18" fill="#101017" stroke="#FFFFFF" stroke-opacity="0.08"/>
+  <text x="606" y="122" fill="#F5F5F7" font-size="13" class="f-sans" font-weight="600">Zero-Free-Parameter Cooperative Law: Y_DER(ε) ≈ [Y_SER(ε)]²</text>
+  <g stroke="#FFFFFF" stroke-opacity="0.05">
+    <line x1="628" y1="174" x2="1138" y2="174"/>
+    <line x1="628" y1="226" x2="1138" y2="226"/>
+    <line x1="628" y1="278" x2="1138" y2="278"/>
+    <line x1="628" y1="332" x2="1138" y2="332" stroke-opacity="0.14"/>
+  </g>
+  <!-- Curves -->
+  <path d="M 628.0,140.0 L 679.0,141.3 L 730.0,145.0 L 781.0,150.9 L 832.0,159.0 L 883.0,170.2 L 934.0,185.5 L 985.0,206.2 L 1036.0,232.9 L 1087.0,263.6 L 1138.0,290.3" fill="none" stroke="#38BDF8" stroke-width="2.2"/>
+  <path d="M 628.0,140.0 L 679.0,142.7 L 730.0,150.7 L 781.0,164.0 L 832.0,182.7 L 883.0,206.8 L 934.0,236.2 L 985.0,270.9 L 1036.0,310.9 L 1087.0,332.0 L 1138.0,332.0" fill="none" stroke="#F4F4F5" stroke-width="1.6" stroke-dasharray="5 4" stroke-opacity="0.75"/>
+  <path d="M 628.0,140.0 L 679.0,143.0 L 730.0,152.4 L 781.0,167.9 L 832.0,188.7 L 883.0,214.8 L 934.0,248.1 L 985.0,287.8 L 1036.0,307.7 L 1087.0,307.2 L 1138.0,311.6" fill="none" stroke="#C084FC" stroke-width="2.5" filter="url(#g2)"/>
+  <!-- Converged 293ch Gold Star -->
+  <circle cx="832.0" cy="193.3" r="6.5" fill="#FBBF24" stroke="#09090B" stroke-width="1.5" filter="url(#g2)"/>
+  <text x="844.0" y="197.3" fill="#FDE68A" font-size="10.5" class="f-mono">293ch (58.8M unk)</text>
+  <!-- Labels -->
+  <text x="955" y="164" fill="#7DD3FC" font-size="10.5" class="f-mono">— SER H21 (α = 30.8)</text>
+  <text x="955" y="182" fill="#D8B4FE" font-size="10.5" class="f-mono">— DER H45 (α = 69.3)</text>
+  <text x="955" y="200" fill="#D4D4D8" font-size="10.5" class="f-mono">-- [Y_SER]² = exp(-2αε²)</text>
+  <!-- Animated Ellipticity Scanner -->
+  <g class="e-scan">
+    <line x1="640" y1="134" x2="640" y2="332" stroke="#F59E0B" stroke-width="1.3" stroke-opacity="0.55" stroke-dasharray="3 3"/>
+  </g>
+  <text x="602" y="140" fill="#71717A" font-size="9.5" class="f-mono">10⁰</text>
+  <text x="598" y="229" fill="#71717A" font-size="9.5" class="f-mono">10⁻²</text>
+  <text x="598" y="328" fill="#71717A" font-size="9.5" class="f-mono">10⁻⁵</text>
+  <text x="628" y="348" fill="#71717A" font-size="9.5" class="f-mono">ε = 0.00</text>
+  <text x="826" y="348" fill="#71717A" font-size="9.5" class="f-mono">0.20</text>
+  <text x="1095" y="348" fill="#71717A" font-size="9.5" class="f-mono">0.50</text>
+
+  <!-- RIGHT BOTTOM: Resilient 6D Entanglement -->
+  <rect x="586" y="372" width="580" height="116" rx="18" fill="#101017" stroke="#FFFFFF" stroke-opacity="0.08"/>
+  <text x="606" y="394" fill="#F5F5F7" font-size="12.5" class="f-sans" font-weight="600">Resilient 6D Entanglement ΔS_vN(ε)/ΔS_vN(0)</text>
+  <text x="1142" y="394" text-anchor="end" fill="#6EE7B7" font-size="11.5" class="f-mono" font-weight="600">75% @ ε=0.45 · 67% @ ε=0.50</text>
+  <path d="M 628.0,412.9 L 679.0,412.3 L 730.0,411.1 L 781.0,409.9 L 832.0,409.6 L 883.0,410.6 L 934.0,413.4 L 985.0,417.6 L 1036.0,422.6 L 1087.0,427.7 L 1138.0,432.5" fill="none" stroke="#34D399" stroke-width="2.6" filter="url(#g2)"/>
+  <circle cx="832.0" cy="427.6" r="5.5" fill="#FBBF24" stroke="#09090B" stroke-width="1.3"/>
+  <text x="842.0" y="431.6" fill="#FDE68A" font-size="10" class="f-mono">293ch: 75.1% (Ion 79.1%)</text>
+  <text x="628" y="481" fill="#71717A" font-size="9.5" class="f-mono">ε = 0.00</text>
+  <text x="860" y="481" fill="#71717A" font-size="9.5" class="f-mono">Recollision-Free Window</text>
+  <text x="1095" y="481" fill="#71717A" font-size="9.5" class="f-mono">ε = 0.50</text>
+</svg>
