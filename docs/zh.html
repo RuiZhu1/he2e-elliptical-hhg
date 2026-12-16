@@ -510,7 +510,8 @@ h1 {
     document.getElementById('eps-slider').value = idx;
     document.getElementById('eps-readout').textContent = 'ε = ' + eps.toFixed(2);
     document.getElementById('hud-eps').textContent = eps.toFixed(2);
-    const derPct = st.mode === 'c293' && idx === 4 ? '2.82%'
+    const derPct = st.mode === 'vee0' ? '~0.0008%'
+      : st.mode === 'c293' && idx === 4 ? '2.82%'
       : rec.der_m >= 0.01 ? (rec.der_m * 100).toFixed(1) + '%' : (rec.der_m * 100).toExponential(1) + '%';
     const entPct = st.mode === 'vee0' ? '0.0%'
       : st.mode === 'c293' && idx === 4 ? '75.1%' : (rec.dsvn * 100).toFixed(1) + '%';
@@ -518,10 +519,13 @@ h1 {
     document.getElementById('hud-ent').textContent = entPct;
     document.getElementById('hud-s3').textContent = run.c_max.toFixed(2);
     document.getElementById('kpi-circ').textContent = eps === 0 ? '0.00 (Linear)' : run.c_max.toFixed(2);
-    document.getElementById('kpi-dich').textContent = eps === 0 ? '100% · 100%' : `${derPct} · ${entPct}`;
+    document.getElementById('kpi-dich').textContent = st.mode === 'vee0' ? 'V_ee=0 · 0.0%' : (eps === 0 ? '100% · 100%' : `${derPct} · ${entPct}`);
 
     const bdg = document.getElementById('state-badge');
-    if (eps < 0.14) {
+    if (st.mode === 'vee0') {
+      bdg.textContent = '✕ 无关联 V_ee=0 · DER 与纠缠均归零';
+      bdg.style.background = 'rgba(225,29,72,0.86)';
+    } else if (eps < 0.14) {
       bdg.textContent = '⚡ ' + LANG.hit;
       bdg.style.background = 'rgba(147,51,234,0.88)';
     } else {
@@ -537,19 +541,19 @@ h1 {
   document.getElementById('eps-slider').addEventListener('input', e => {
     const raw = parseInt(e.target.value);
     const snapped = nearestIdx(st.mode, raw);
-    st.eIdx = snapped; st.tr1 = []; st.tr2 = [];
+    st.eIdx = snapped; st.tr1 = []; st.tr2 = []; st.lastBurst = -1; st.photons = [];
     if (snapped !== raw) document.getElementById('snap-note').textContent = LANG.snap;
     updateUI();
   });
   document.querySelectorAll('[data-ep]').forEach(b => b.addEventListener('click', () => {
     const raw = parseInt(b.dataset.ep);
-    st.eIdx = nearestIdx(st.mode, raw); st.tr1 = []; st.tr2 = [];
+    st.eIdx = nearestIdx(st.mode, raw); st.tr1 = []; st.tr2 = []; st.lastBurst = -1; st.photons = [];
     updateUI();
   }));
   document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => {
     st.mode = b.dataset.mode;
     st.eIdx = nearestIdx(st.mode, st.eIdx);
-    st.tr1 = []; st.tr2 = [];
+    st.tr1 = []; st.tr2 = []; st.lastBurst = -1; st.photons = [];
     document.getElementById('snap-note').textContent =
       st.mode === 'c293' ? '293ch (l_max=4, L_max=6, K_max=8, Δt=0.005) · 58.8M unknowns · ε = 0.00, 0.20' :
       st.mode === 'kmax0' ? 'Monopole-Only K_max=0 (V_ee = 1/max(r1,r2)) · ε = 0.00, 0.20, 0.30' :
@@ -576,7 +580,7 @@ h1 {
     document.querySelectorAll('[data-spd]').forEach(x => x.classList.toggle('active', x === b));
   }));
   const scrub = document.getElementById('scrub');
-  scrub.addEventListener('input', () => { st.tFrac = parseFloat(scrub.value) / 1000; st.tr1 = []; st.tr2 = []; });
+  scrub.addEventListener('input', () => { st.tFrac = parseFloat(scrub.value) / 1000; st.tr1 = []; st.tr2 = []; st.lastBurst = -1; });
 
   // 3D Elliptical Chamber
   const c3d = document.getElementById('c3d'), ctx3 = c3d.getContext('2d');
@@ -667,29 +671,26 @@ h1 {
     ctx3.strokeStyle = 'rgba(251,191,36,0.75)'; ctx3.lineWidth = 2;
     ctx3.beginPath(); ctx3.moveTo(p0.sx, p0.sy); ctx3.lineTo(pe.sx, pe.sy); ctx3.stroke();
 
-    // Electron 1 & Electron 2 6D trajectories showing transverse miss growing with eps!
+    // Electron 1 & Electron 2 6D trajectories: transverse miss grows with eps,
+    // plus lateral Coulomb repulsion deflection when V_ee > 0 (Full 6D / 293ch)!
+    const hasLatRep = (st.mode === 'full' || st.mode === 'c293') ? 1.0 : (st.mode === 'kmax0' ? 0.28 : 0.0);
     const missY = eps * 0.78 * (0.35 + 0.65 * env);
+    const coreProx = Math.exp(-Math.pow(Math.sin(phi) * 2.6, 2)); // strong when both return near core
+    const latKick = hasLatRep * 0.16 * coreProx * (0.4 + 0.6 * env);
     const e1 = {
       x: 0.85 * normFac * Math.sin(phi) * (0.2 + 0.8 * env),
-      y: 0.08 * Math.sin(phi * 1.5),
-      z: (0.85 * eps * normFac * (-Math.cos(phi) + 0.65) + missY * 0.45) * (0.2 + 0.8 * env)
+      y: 0.08 * Math.sin(phi * 1.5) + latKick * 0.9,
+      z: (0.85 * eps * normFac * (-Math.cos(phi) + 0.65) + missY * 0.45) * (0.2 + 0.8 * env) + latKick * 0.65
     };
     const e2 = {
       x: -0.78 * normFac * Math.sin(phi + 0.15) * (0.15 + 0.85 * env),
-      y: -0.08 * Math.sin(phi * 1.5),
-      z: (-0.78 * eps * normFac * (-Math.cos(phi + 0.15) + 0.65) - missY * 0.45) * (0.15 + 0.85 * env)
+      y: -0.08 * Math.sin(phi * 1.5) - latKick * 0.9,
+      z: (-0.78 * eps * normFac * (-Math.cos(phi + 0.15) + 0.65) - missY * 0.45) * (0.15 + 0.85 * env) - latKick * 0.65
     };
 
     if (st.play) {
       st.tr1.push({ ...e1 }); if (st.tr1.length > 42) st.tr1.shift();
       st.tr2.push({ ...e2 }); if (st.tr2.length > 42) st.tr2.shift();
-      // Trigger DER flash near zero-crossing proportional to actual DER yield!
-      const cycIdx = Math.floor(phi / Math.PI);
-      if (cycIdx > st.lastBurst && env > 0.35 && st.mode !== 'vee0') {
-        st.lastBurst = cycIdx;
-        const strength = Math.pow(rec.der_m, 0.25); // perceptual visibility scaling
-        if (strength > 0.08) st.photons.push({ r: 0.05, maxR: 0.45 + 0.7 * strength, strength, circ: run.c_max });
-      }
     }
 
     const drawTrail = (arr, col) => {
@@ -704,7 +705,7 @@ h1 {
     drawTrail(st.tr1, 'rgba(56,189,248,A)');
     drawTrail(st.tr2, 'rgba(251,146,60,A)');
 
-    // Resilient Ion-Photoelectron Entanglement Filament (e1 <-> He2+ <-> e2)
+    // Resilient Ion-Photoelectron Entanglement Filament (e1 <-> He2+ <-> e2) + e1-e2 Coulomb Repulsion Arc
     const p1 = proj(e1.x, e1.y, e1.z, W, H);
     const p2 = proj(e2.x, e2.y, e2.z, W, H);
     if (entAlive > 0.02) {
@@ -714,17 +715,49 @@ h1 {
       ctx3.beginPath(); ctx3.moveTo(p1.sx, p1.sy); ctx3.lineTo(p0.sx, p0.sy); ctx3.lineTo(p2.sx, p2.sy); ctx3.stroke();
       ctx3.restore();
     }
+    if (hasLatRep > 0.5 && coreProx > 0.25) {
+      const ca = (coreProx - 0.25) / 0.75 * 0.75;
+      ctx3.save();
+      ctx3.strokeStyle = `rgba(244,114,182,${ca.toFixed(2)})`;
+      ctx3.lineWidth = 2.0; ctx3.setLineDash([2, 3]);
+      ctx3.beginPath(); ctx3.moveTo(p1.sx, p1.sy); ctx3.lineTo(p2.sx, p2.sy); ctx3.stroke();
+      ctx3.restore();
+    }
 
-    // DER Shockwaves (violet -> golden spiral if high circularity!)
-    st.photons = st.photons.filter(phObj => {
-      phObj.r += dtSec * 1.05;
-      const a = Math.max(0, 1 - phObj.r / phObj.maxR) * phObj.strength;
-      if (a <= 0.01) return false;
-      ctx3.strokeStyle = phObj.circ > 0.5 ? `rgba(251,191,36,${a.toFixed(2)})` : `rgba(192,132,252,${a.toFixed(2)})`;
-      ctx3.lineWidth = 2.5 * a;
-      ctx3.beginPath(); ctx3.arc(p0.sx, p0.sy, phObj.r * Math.min(W, H) * 0.4, 0, Math.PI * 2); ctx3.stroke();
-      return true;
-    });
+    // Pure time-deterministic DER photon shockwave rings (exact under play, pause & scrubbing!)
+    if (st.mode !== 'vee0' && rec.der_m > 5e-4) {
+      const strength = Math.min(1.0, Math.pow(Math.max(rec.der_m, 1e-6), 0.22));
+      const maxDPhi = 2.4 * Math.PI; // each half-cycle pulse expands over 1.2 optical cycles
+      const isGold = run.c_max > 0.45;
+      const rgb = isGold ? '251,191,36' : '192,132,252';
+      for (let k = 1; k <= 15; k++) {
+        const burstPhi = k * Math.PI;
+        const dPhi = phi - burstPhi;
+        if (dPhi < 0 || dPhi > maxDPhi) continue;
+        const envB = Math.pow(Math.sin(Math.PI * (k / 16.0)), 2);
+        if (envB <= 0.12) continue;
+        const prog = dPhi / maxDPhi;
+        const a = Math.max(0, 1 - prog) * Math.max(0.32, strength) * (0.45 + 0.55 * envB);
+        if (a <= 0.02) continue;
+        const radPx = (0.04 + prog * (0.56 + 0.44 * strength)) * Math.min(W, H) * 0.44;
+        const flash = Math.max(0, 1.0 - dPhi / (0.32 * Math.PI));
+        if (flash > 0.05) {
+          const gf = ctx3.createRadialGradient(p0.sx, p0.sy, 2, p0.sx, p0.sy, 46 * flash);
+          gf.addColorStop(0, `rgba(255,255,255,${(0.92 * flash * strength).toFixed(2)})`);
+          gf.addColorStop(0.4, `rgba(${rgb},${(0.75 * flash * strength).toFixed(2)})`);
+          gf.addColorStop(1, `rgba(${rgb},0)`);
+          ctx3.fillStyle = gf; ctx3.beginPath(); ctx3.arc(p0.sx, p0.sy, 46 * flash, 0, Math.PI * 2); ctx3.fill();
+        }
+        ctx3.save();
+        ctx3.strokeStyle = `rgba(${rgb},${(0.32 * a).toFixed(2)})`;
+        ctx3.lineWidth = 9.0 * a;
+        ctx3.beginPath(); ctx3.arc(p0.sx, p0.sy, radPx, 0, Math.PI * 2); ctx3.stroke();
+        ctx3.strokeStyle = `rgba(${rgb},${Math.min(1, 1.05 * a).toFixed(2)})`;
+        ctx3.lineWidth = 3.2 * a + 0.8;
+        ctx3.beginPath(); ctx3.arc(p0.sx, p0.sy, radPx, 0, Math.PI * 2); ctx3.stroke();
+        ctx3.restore();
+      }
+    }
 
     const balls = [
       { p: p0, r: 15, c1: '#ffffff', c2: eps > 0.14 ? '#10b981' : '#a855f7', lbl: 'He²⁺' },
