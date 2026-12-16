@@ -671,26 +671,35 @@ h1 {
     ctx3.strokeStyle = 'rgba(251,191,36,0.75)'; ctx3.lineWidth = 2;
     ctx3.beginPath(); ctx3.moveTo(p0.sx, p0.sy); ctx3.lineTo(pe.sx, pe.sy); ctx3.stroke();
 
-    // Electron 1 & Electron 2 6D trajectories: transverse miss grows with eps,
-    // plus lateral Coulomb repulsion deflection when V_ee > 0 (Full 6D / 293ch)!
-    const hasLatRep = (st.mode === 'full' || st.mode === 'c293') ? 1.0 : (st.mode === 'kmax0' ? 0.28 : 0.0);
-    const missY = eps * 0.78 * (0.35 + 0.65 * env);
-    const coreProx = Math.exp(-Math.pow(Math.sin(phi) * 2.6, 2)); // strong when both return near core
-    const latKick = hasLatRep * 0.16 * coreProx * (0.4 + 0.6 * env);
-    const e1 = {
-      x: 0.85 * normFac * Math.sin(phi) * (0.2 + 0.8 * env),
-      y: 0.08 * Math.sin(phi * 1.5) + latKick * 0.9,
-      z: (0.85 * eps * normFac * (-Math.cos(phi) + 0.65) + missY * 0.45) * (0.2 + 0.8 * env) + latKick * 0.65
+    // Electron 1 & Electron 2 synchronized 6D trajectories (pure function of tFrac):
+    // At every half-cycle phi = k*pi, both electrons reach exact closest approach to He2+
+    // (distance = 0 at eps = 0 -> direct nuclear impact; transverse miss ~ eps at eps > 0).
+    const hasLatRep = (st.mode === 'full' || st.mode === 'c293') ? 1.0 : (st.mode === 'kmax0' ? 0.25 : 0.0);
+    const evalPos = (tf) => {
+      const f = Math.max(0, Math.min(1, tf));
+      const eEnv = Math.pow(Math.sin(Math.PI * f), 2);
+      const ph = f * 16 * Math.PI;
+      const ampX = 0.88 * normFac * (0.20 + 0.80 * eEnv);
+      const missZ = 0.72 * eps * normFac * (0.25 + 0.75 * eEnv);
+      const waveY = 0.07 * Math.sin(2 * ph) * (0.30 + 0.70 * eEnv);
+      const prox = Math.exp(-Math.pow(Math.sin(ph) * 4.5, 2));
+      const graze = hasLatRep * 0.030 * prox * (0.35 + 0.65 * eEnv);
+      return {
+        e1: { x:  ampX * Math.sin(ph),        y:  waveY + graze, z:  missZ * Math.cos(ph) + graze * 0.55 },
+        e2: { x: -0.94 * ampX * Math.sin(ph), y: -waveY - graze, z: -0.94 * missZ * Math.cos(ph) - graze * 0.55 },
+        prox
+      };
     };
-    const e2 = {
-      x: -0.78 * normFac * Math.sin(phi + 0.15) * (0.15 + 0.85 * env),
-      y: -0.08 * Math.sin(phi * 1.5) - latKick * 0.9,
-      z: (-0.78 * eps * normFac * (-Math.cos(phi + 0.15) + 0.65) - missY * 0.45) * (0.15 + 0.85 * env) - latKick * 0.65
-    };
+    const curPos = evalPos(st.tFrac);
+    const e1 = curPos.e1, e2 = curPos.e2, coreProx = curPos.prox;
 
-    if (st.play) {
-      st.tr1.push({ ...e1 }); if (st.tr1.length > 42) st.tr1.shift();
-      st.tr2.push({ ...e2 }); if (st.tr2.length > 42) st.tr2.shift();
+    const tr1 = [], tr2 = [];
+    const trailSteps = 34, trailSpan = 0.045;
+    for (let i = trailSteps; i >= 0; i--) {
+      const tf = st.tFrac - (i / trailSteps) * trailSpan;
+      if (tf < 0) continue;
+      const pos = evalPos(tf);
+      tr1.push(pos.e1); tr2.push(pos.e2);
     }
 
     const drawTrail = (arr, col) => {
@@ -702,8 +711,8 @@ h1 {
         ctx3.beginPath(); ctx3.moveTo(a.sx, a.sy); ctx3.lineTo(b.sx, b.sy); ctx3.stroke();
       }
     };
-    drawTrail(st.tr1, 'rgba(56,189,248,A)');
-    drawTrail(st.tr2, 'rgba(251,146,60,A)');
+    drawTrail(tr1, 'rgba(56,189,248,A)');
+    drawTrail(tr2, 'rgba(251,146,60,A)');
 
     // Resilient Ion-Photoelectron Entanglement Filament (e1 <-> He2+ <-> e2) + e1-e2 Coulomb Repulsion Arc
     const p1 = proj(e1.x, e1.y, e1.z, W, H);
@@ -716,18 +725,18 @@ h1 {
       ctx3.restore();
     }
     if (hasLatRep > 0.5 && coreProx > 0.25) {
-      const ca = (coreProx - 0.25) / 0.75 * 0.75;
+      const ca = (coreProx - 0.25) / 0.75 * 0.85;
       ctx3.save();
       ctx3.strokeStyle = `rgba(244,114,182,${ca.toFixed(2)})`;
-      ctx3.lineWidth = 2.0; ctx3.setLineDash([2, 3]);
+      ctx3.lineWidth = 2.4; ctx3.setLineDash([2, 3]);
       ctx3.beginPath(); ctx3.moveTo(p1.sx, p1.sy); ctx3.lineTo(p2.sx, p2.sy); ctx3.stroke();
       ctx3.restore();
     }
 
-    // Pure time-deterministic DER photon shockwave rings (exact under play, pause & scrubbing!)
+    // Pure time-deterministic DER photon shockwave rings spawned strictly at impact phi = k*pi
     if (st.mode !== 'vee0' && rec.der_m > 5e-4) {
       const strength = Math.min(1.0, Math.pow(Math.max(rec.der_m, 1e-6), 0.22));
-      const maxDPhi = 2.4 * Math.PI; // each half-cycle pulse expands over 1.2 optical cycles
+      const maxDPhi = 1.55 * Math.PI; // expands cleanly after each core recollision
       const isGold = run.c_max > 0.45;
       const rgb = isGold ? '251,191,36' : '192,132,252';
       for (let k = 1; k <= 15; k++) {
@@ -737,10 +746,10 @@ h1 {
         const envB = Math.pow(Math.sin(Math.PI * (k / 16.0)), 2);
         if (envB <= 0.12) continue;
         const prog = dPhi / maxDPhi;
-        const a = Math.max(0, 1 - prog) * Math.max(0.32, strength) * (0.45 + 0.55 * envB);
+        const a = Math.max(0, 1 - prog) * Math.max(0.35, strength) * (0.45 + 0.55 * envB);
         if (a <= 0.02) continue;
-        const radPx = (0.04 + prog * (0.56 + 0.44 * strength)) * Math.min(W, H) * 0.44;
-        const flash = Math.max(0, 1.0 - dPhi / (0.32 * Math.PI));
+        const radPx = (0.02 + prog * (0.58 + 0.42 * strength)) * Math.min(W, H) * 0.44;
+        const flash = Math.max(0, 1.0 - dPhi / (0.28 * Math.PI));
         if (flash > 0.05) {
           const gf = ctx3.createRadialGradient(p0.sx, p0.sy, 2, p0.sx, p0.sy, 46 * flash);
           gf.addColorStop(0, `rgba(255,255,255,${(0.92 * flash * strength).toFixed(2)})`);
