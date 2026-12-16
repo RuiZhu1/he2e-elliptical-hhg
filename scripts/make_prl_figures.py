@@ -1,17 +1,18 @@
 #!/usr/bin/env python3
 """
 Generate publication-grade APS Physical Review Letters (PRL) vector PDF & 220-dpi PNG
-figures and exact word-count / numerical audit JSON for full-dimensional 6D velocity-gauge
+figures and exact word-count / numerical summary JSON for full-dimensional 6D velocity-gauge
 elliptically polarized high-harmonic generation in Helium.
 
-Incorporates all 3 Shenzhen LineShine 6D HPC waves:
-  - Wave 1: Complete 11-point dense 112ch 6D velocity-gauge scan (eps = 0.00..0.50)
-            + identical-grid uncorrelated V_ee=0 6D controls (eps = 0.00, 0.20, 0.45)
-  - Wave 2: Monopole-only K_max=0 6D lateral-repulsion controls (eps = 0.00, 0.20, 0.30)
-            + Nyquist-free 52ch Nr=512 dt=0.005 (lmax=4, Lmax=6, Kmax=8) linear check
-  - Wave 3: 58.8M-unknown 293ch (lmax=4, Lmax=6, Mmax=6, Kmax=8, dt=0.005) full-6D
-            elliptical convergence benchmarks (eps = 0.00, 0.20)
-  - Read-only 11-point 3D Tong-Lin SAE Mode 44 benchmark
+Adheres strictly to print-legible, curve-first APS PRL craft standards:
+  - Uniform 0.70x print-proportion scaling across 1-column (4.82 in -> 3.375 in) and
+    2-column (10.00 in -> 7.00 in) canvases so printed font sizes match identically.
+  - Large fonts (panel 15 pt, axis labels 13 pt, ticks 11.5 pt, legends 9.8-10.2 pt).
+  - Zero subplot titles, zero interior text/callout boxes, zero trailing 'x' suffixes,
+    one standardized light external legend style, and 0.00 pt panel-letter alignment.
+  - Honest basis labeling: 293-channel (l_max=4, L_max=6, dt=0.005) sensitivity check
+    and strictly same-basis 112-channel (l_max=3, L_max=4) K_max=0 multipole controls.
+  - Incorporates the first-principles 2D semiclassical two-electron trajectory model.
 
 Owned outputs:
   - paper/figures/fig1_spectra.{pdf,png}
@@ -51,32 +52,41 @@ CUTOFF_SER_EV = IP1_EV + 3.17 * UP_EV          # 67.21 eV
 CUTOFF_HEP_EV = IP2_EV + 3.17 * UP_EV          # 97.05 eV
 T0_AU = 2.0 * math.pi / OMEGA_400              # 55.1600 a.u. (1.334 fs)
 
+# Unified standardized external legend styling across all paper & SM figures
+LEGEND_STYLE = dict(
+    frameon=True,
+    facecolor="#f8fafc",
+    edgecolor="#cbd5e1",
+    framealpha=0.98,
+    fancybox=False,
+)
+
 
 def configure_prl_style():
-    """Configure APS Physical Review Letters STIX/Times serif typography."""
+    """Configure print-legible APS PRL STIX/Times serif typography (0.70x canvas scale)."""
     plt.rcParams.update({
         "font.family": "serif",
         "font.serif": ["STIXGeneral", "Nimbus Roman", "Liberation Serif", "DejaVu Serif"],
         "mathtext.fontset": "stix",
         "pdf.fonttype": 42,
         "ps.fonttype": 42,
-        "axes.labelsize": 8.5,
-        "axes.titlesize": 8.5,
-        "xtick.labelsize": 7.5,
-        "ytick.labelsize": 7.5,
-        "legend.fontsize": 6.8,
-        "axes.linewidth": 0.7,
+        "axes.labelsize": 13.0,
+        "axes.titlesize": 13.0,
+        "xtick.labelsize": 11.5,
+        "ytick.labelsize": 11.5,
+        "legend.fontsize": 10.0,
+        "axes.linewidth": 1.0,
         "xtick.direction": "in",
         "ytick.direction": "in",
-        "xtick.major.size": 3.0,
-        "ytick.major.size": 3.0,
-        "xtick.minor.size": 1.6,
-        "ytick.minor.size": 1.6,
-        "xtick.major.width": 0.65,
-        "ytick.major.width": 0.65,
-        "xtick.minor.width": 0.5,
-        "ytick.minor.width": 0.5,
-        "lines.linewidth": 1.2,
+        "xtick.major.size": 4.8,
+        "ytick.major.size": 4.8,
+        "xtick.minor.size": 2.6,
+        "ytick.minor.size": 2.6,
+        "xtick.major.width": 0.95,
+        "ytick.major.width": 0.95,
+        "xtick.minor.width": 0.70,
+        "ytick.minor.width": 0.70,
+        "lines.linewidth": 1.9,
         "savefig.pad_inches": 0.0,
     })
 
@@ -236,44 +246,29 @@ def load_wave_dataset(csv_pattern, odd_harms, mult=1.0):
 
 def make_fig1_spectra(full_ds, vee0_ds, out_dir):
     """
-    Fig. 1 (PRL single-column: 3.375 in x 2.55 in):
-    Full 6D velocity-gauge HHG spectra S0(E) (15-185 eV) across 5 representative
-    ellipticities (0.00, 0.10, 0.20, 0.30, 0.50) alongside identical-grid V_ee=0
-    controls (eps=0.00, 0.20), shading SER cutoff (55-72 eV) and correlated 2e DER
-    plateau (100-155 eV, ~1.2e5x above V_ee=0), marking classical SER (67.2 eV)
-    and He+ 1e (97.0 eV) cutoffs. Kept ultra-clean (7 curves total).
+    Fig. 1 (PRL 1-column, 4.82 in x 4.00 in -> 3.375 in x 2.80 in at 0.70x):
+    Full 6D velocity-gauge HHG spectra S_0(hbar Omega) across 5 ellipticities
+    plus identical-grid V_ee=0 controls (eps=0.00, 0.20).
+    Zero interior legends, zero interior text boxes/arrows; clean external legend above
+    the top harmonic-order axis.
     """
-    w_in, h_in = 3.375, 2.55
+    w_in, h_in = 4.82, 4.12
     fig = plt.figure(figsize=(w_in, h_in))
-    ax = fig.add_axes([0.175, 0.165, 0.790, 0.695])
+    ax = fig.add_axes([0.195, 0.135, 0.775, 0.545])
 
     ev0 = full_ds[0.0]["ev"]
     s0_0 = full_ds[0.0]["S0"]
     ref_peak = float(np.max(s0_0[(ev0 >= 15.0) & (ev0 <= 80.0)]))
 
-    # Shaded physical regimes
-    ax.axvspan(55.0, 72.0, color="#e0f2fe", alpha=0.85, zorder=0, lw=0)
-    ax.axvspan(100.0, 155.0, color="#f3e8ff", alpha=0.75, zorder=0, lw=0)
+    # Shaded physical regimes (described in caption)
+    ax.axvspan(55.0, 72.0, color="#e0f2fe", alpha=0.80, zorder=0, lw=0)
+    ax.axvspan(100.0, 155.0, color="#f3e8ff", alpha=0.72, zorder=0, lw=0)
 
-    # Classical 1e cutoffs
-    ax.axvline(CUTOFF_SER_EV, color="#0369a1", ls="--", lw=0.85, zorder=2, alpha=0.9)
-    ax.axvline(CUTOFF_HEP_EV, color="#475569", ls="-.", lw=0.85, zorder=2, alpha=0.9)
+    # Classical 1e cutoffs (67.2 eV neutral He SER, 97.0 eV He+ 1e)
+    ax.axvline(CUTOFF_SER_EV, color="#0369a1", ls="--", lw=1.25, zorder=2, alpha=0.90)
+    ax.axvline(CUTOFF_HEP_EV, color="#475569", ls="-.", lw=1.25, zorder=2, alpha=0.90)
 
-    # Identical-grid uncorrelated V_ee=0 controls (eps=0.00, 0.20)
-    if 0.0 in vee0_ds:
-        ev, sv = vee0_ds[0.0]["ev"], vee0_ds[0.0]["S0"]
-        m = (ev >= 15.0) & (ev <= 185.0)
-        ax.semilogy(ev[m], np.maximum(sv[m] / ref_peak, 1e-21),
-                    ls="--", lw=0.9, color="#475569", alpha=0.92, zorder=3,
-                    label=r"$V_{ee}\!=\!0$ ($\varepsilon\!=\!0$)")
-    if 0.20 in vee0_ds:
-        ev, sv = vee0_ds[0.20]["ev"], vee0_ds[0.20]["S0"]
-        m = (ev >= 15.0) & (ev <= 185.0)
-        ax.semilogy(ev[m], np.maximum(sv[m] / ref_peak, 1e-21),
-                    ls=":", lw=0.95, color="#0f172a", alpha=0.88, zorder=3,
-                    label=r"$V_{ee}\!=\!0$ ($\varepsilon\!=\!0.20$)")
-
-    # 5 representative Full correlated 6D V_ee=1 spectra across the scan
+    # 5 representative Full correlated 6D spectra
     palette = {
         0.00: "#1e1b4b",
         0.10: "#0284c7",
@@ -290,52 +285,61 @@ def make_fig1_spectra(full_ds, vee0_ds, out_dir):
         ev, s0 = full_ds[e]["ev"], full_ds[e]["S0"]
         m = (ev >= 15.0) & (ev <= 185.0)
         c = palette.get(round(e, 2), plt.cm.plasma(i / max(len(plot_eps) - 1, 1)))
-        lw = 1.05 if e == 0.0 else 0.85
-        lbl = rf"$\varepsilon\!=\!{e:.2f}$"
+        lw = 1.65 if e == 0.0 else 1.35
         ax.semilogy(ev[m], np.maximum(s0[m] / ref_peak, 1e-21),
-                    lw=lw, color=c, alpha=0.95, zorder=4 + i * 0.1, label=lbl)
+                    lw=lw, color=c, alpha=0.96, zorder=4 + i * 0.1,
+                    label=rf"$\varepsilon={e:.2f}$")
 
-    # Annotations for SER, He+ cutoffs, and ~1.2e5x DER correlation enhancement
-    ax.text(59.8, 2.8, "SER", fontsize=6.8, color="#0369a1", ha="center", va="center", fontweight="bold")
-    ax.text(65.6, 2.2e-18, "67.2 eV", fontsize=6.5, color="#0369a1", rotation=90,
-            ha="right", va="bottom")
-    ax.text(95.4, 2.2e-18, r"$\mathrm{He}^+$ 97.0 eV", fontsize=6.5, color="#334155", rotation=90,
-            ha="right", va="bottom")
-    ax.text(127.5, 1.4e-7, "Correlated 2e DER", fontsize=6.9, color="#5b21b6",
-            ha="center", va="bottom", fontweight="bold")
-
+    # Identical-grid uncorrelated V_ee=0 controls (eps=0.00, 0.20)
     if 0.0 in vee0_ds:
-        ax.annotate("", xy=(140.0, 2.2e-11), xytext=(140.0, 1.8e-16),
-                    arrowprops=dict(arrowstyle="<->", color="#5b21b6", lw=0.95, shrinkA=0, shrinkB=0),
-                    zorder=8)
-        ax.annotate(r"$\sim\!1.2\!\times\!10^5\times$" + "\n" + r"over $V_{ee}\!=\!0$",
-                    xy=(140.5, 1.5e-13), xytext=(163.5, 3.0e-10),
-                    fontsize=6.3, color="#5b21b6", ha="center", va="center",
-                    arrowprops=dict(arrowstyle="->", color="#5b21b6", lw=0.65, shrinkB=2),
-                    zorder=9)
+        ev, sv = vee0_ds[0.0]["ev"], vee0_ds[0.0]["S0"]
+        m = (ev >= 15.0) & (ev <= 185.0)
+        ax.semilogy(ev[m], np.maximum(sv[m] / ref_peak, 1e-21),
+                    ls="--", lw=1.35, color="#475569", alpha=0.92, zorder=3,
+                    label=r"$V_{ee}=0\ (\varepsilon=0)$")
+    if 0.20 in vee0_ds:
+        ev, sv = vee0_ds[0.20]["ev"], vee0_ds[0.20]["S0"]
+        m = (ev >= 15.0) & (ev <= 185.0)
+        ax.semilogy(ev[m], np.maximum(sv[m] / ref_peak, 1e-21),
+                    ls=":", lw=1.45, color="#0f172a", alpha=0.88, zorder=3,
+                    label=r"$V_{ee}=0\ (\varepsilon=0.20)$")
 
     ax.set_xlim(15.0, 185.0)
     ax.set_ylim(1e-19, 12.0)
-    ax.set_xlabel(r"Photon energy $E$ (eV)", labelpad=2.5)
-    ax.set_ylabel(r"Normalized HHG power $S_0(E)$", labelpad=2.5)
+    ax.set_xlabel(r"Photon energy $\hbar\Omega$ (eV)", labelpad=4.0)
+    ax.set_ylabel(r"Normalized HHG power $S_0$", labelpad=4.0)
     ax.xaxis.set_major_locator(mticker.MultipleLocator(25))
     ax.xaxis.set_minor_locator(mticker.MultipleLocator(5))
     ax.set_yticks([1e-18, 1e-15, 1e-12, 1e-9, 1e-6, 1e-3, 1e0])
-    ax.grid(True, which="major", ls=":", lw=0.45, color="#cbd5e1", alpha=0.7)
+    ax.tick_params(axis="y", right=True, which="both")
+    ax.grid(True, which="major", ls=":", lw=0.6, color="#cbd5e1", alpha=0.75)
 
-    # Top secondary x-axis in harmonic order q = E / (hbar * omega)
+    # Top secondary x-axis in harmonic order q
     ax_top = ax.twiny()
     ax_top.set_xlim(15.0 / H1_EV, 185.0 / H1_EV)
     ax_top.set_xticks([11, 21, 31, 41, 51])
     ax_top.set_xticklabels(["11", "21", "31", "41", "51"])
     ax_top.xaxis.set_minor_locator(mticker.MultipleLocator(2))
-    ax_top.set_xlabel(r"Harmonic order $q = E/(\hbar\omega)$", labelpad=3.0, fontsize=8.0)
-    ax_top.tick_params(axis="x", direction="in", labelsize=7.2)
+    ax_top.set_xlabel(r"Harmonic order $q$", labelpad=4.5, fontsize=12.5)
+    ax_top.tick_params(axis="x", direction="in", labelsize=11.0)
 
-    ax.legend(loc="upper right", ncol=2, frameon=True, facecolor="white",
-              edgecolor="#cbd5e1", framealpha=0.92, fontsize=6.3,
-              handlelength=1.45, handletextpad=0.35, columnspacing=0.65,
-              borderpad=0.3, labelspacing=0.22)
+    # Standardized external light legend flush with plot frame (0.00 pt overhang)
+    handles, labels = ax.get_legend_handles_labels()
+    leg = fig.legend(
+        handles, labels,
+        loc="lower left",
+        bbox_to_anchor=(0.195, 0.812, 0.775, 0.168),
+        mode="expand",
+        ncol=2,
+        fontsize=9.5,
+        handlelength=1.7,
+        handletextpad=0.35,
+        columnspacing=0.65,
+        borderpad=0.35,
+        labelspacing=0.22,
+        **LEGEND_STYLE,
+    )
+    leg.get_frame().set_linewidth(0.85)
 
     pdf_path = os.path.join(out_dir, "fig1_spectra.pdf")
     png_path = os.path.join(out_dir, "fig1_spectra.png")
@@ -345,25 +349,27 @@ def make_fig1_spectra(full_ds, vee0_ds, out_dir):
     return w_in, h_in, pdf_path, png_path
 
 
-def make_fig2_cooperative_law(full_ds, sae_ds, kmax0_ds, conv293_ds, harm_fits, kmax0_fits, alpha_ser, alpha_der, out_dir):
+def make_fig2_cooperative_law(full_ds, sae_ds, kmax0_ds, conv293_ds, semiclass_res,
+                              harm_fits, kmax0_fits, alpha_ser, alpha_der, out_dir):
     """
-    Fig. 2 (PRL double-column: 7.0 in x 2.75 in, 2-panel horizontal (a) and (b)):
-      (a) All 11 dense points (eps=0.00..0.50) of Y(eps)/Y(0) comparing 3D SAE 1e H21,
-          6D He SER H21, and 6D He DER H35, H43, H45 + K_max=0 monopole-only controls
-          (H35 mid-DER alpha=45.0, H45 cutoff alpha=68.6) + 293ch 58.8M-unknown
-          converged DER band anchors at eps=0.20 (125-155 eV R=0.0465, 95-155 eV R=0.0282)
-          against exp(-alpha_1e eps^2) and exp(-2 alpha_1e eps^2).
-      (b) Harmonic-resolved Gaussian decay rate alpha(E) (left axis) & half-width eps_1/2(E)
-          (right axis) from the 11-point fits + K_max=0 multipole dissection + 293ch
-          effective DER band alpha level, plus shared-x bottom sub-strip showing
-          Stokes circularity |S3|/S0 at eps=0.30 and 0.45.
+    Fig. 2 (PRL 2-column, 10.00 in x 4.90 in -> 7.00 in x 3.43 in at 0.70x):
+      (a) Normalized yields Y(eps)/Y(0) comparing 6D SER (H21), 3D SAE (H21),
+          6D DER (H35, H43, H45), same-basis 112ch K_max=0 controls (H35, H45),
+          expanded 293ch (l_max=4) DER sensitivity check at eps=0.20,
+          first-principles 2D semiclassical 2e model (1+2, V_ee=1), and
+          zero-free-parameter cooperative law [Y_SER(eps)]^2 = exp(-2 alpha_1e eps^2).
+      (b) Top: Harmonic-resolved decay rate alpha(E) with synchronized secondary right
+          axis eps_1/2 = sqrt(ln 2 / alpha) (no duplicate overlapping curves!).
+          Bottom: Stokes circularity |S_3|/S_0 at eps=0.30 and 0.45.
+    Zero interior legends, zero interior callout boxes/arrows, 0.00 pt aligned (a) & (b).
     """
-    w_in, h_in = 7.0, 2.75
+    w_in, h_in = 10.00, 4.90
     fig = plt.figure(figsize=(w_in, h_in))
 
-    ax_a = fig.add_axes([0.078, 0.165, 0.378, 0.770])
-    ax_b = fig.add_axes([0.545, 0.435, 0.382, 0.500])
-    ax_s = fig.add_axes([0.545, 0.165, 0.382, 0.235], sharex=ax_b)
+    # Exact aligned geometry: both panels span y in [0.135, 0.740], external legends in [0.765, 0.965]
+    ax_a = fig.add_axes([0.088, 0.135, 0.372, 0.605])
+    ax_b = fig.add_axes([0.548, 0.405, 0.368, 0.335])
+    ax_s = fig.add_axes([0.548, 0.135, 0.368, 0.235], sharex=ax_b)
 
     e_max = max(max(full_ds.keys()), 0.50)
     e_dense = np.linspace(0.0, e_max + 0.015, 260)
@@ -373,196 +379,204 @@ def make_fig2_cooperative_law(full_ds, sae_ds, kmax0_ds, conv293_ds, harm_fits, 
         y0 = ds[ek[0]]["harms"][hn]["yield"]
         return np.array(ek), np.array([ds[e]["harms"][hn]["yield"] / max(y0, 1e-300) for e in ek])
 
-    # ---- Panel (a): 11-Point Cooperative Law + K_max=0 + 293ch Anchors ----
-    ax_a.semilogy(e_dense, np.exp(-alpha_ser * e_dense ** 2), ls=":", lw=1.45, color="#0284c7",
-                  label=rf"1e Gaussian $e^{{-\alpha_{{1\mathrm{{e}}}}\varepsilon^2}}$ ($\alpha_{{1\mathrm{{e}}}}\!=\!{alpha_ser:.1f}$)")
-    ax_a.semilogy(e_dense, np.exp(-2.0 * alpha_ser * e_dense ** 2), ls="--", lw=1.6, color="#111827",
-                  label=rf"2e cooperative $[Y_{{\mathrm{{SER}}}}]^2\!=\!e^{{-2\alpha_{{1\mathrm{{e}}}}\varepsilon^2}}$")
+    # ---- Panel (a): 11-Point Cooperative Law + 2D Semiclassical + K_max=0 + 293ch Check ----
+    ax_a.semilogy(e_dense, np.exp(-alpha_ser * e_dense ** 2), ls=":", lw=2.2, color="#0284c7",
+                  zorder=2, label=r"1e Gaussian $e^{-\alpha_{1\mathrm{e}}\varepsilon^2}$")
+    ax_a.semilogy(e_dense, np.exp(-2.0 * alpha_ser * e_dense ** 2), ls="--", lw=2.3, color="#111827",
+                  zorder=2.5, label=r"2e law $[Y_{\mathrm{SER}}]^2$")
+
+    if semiclass_res:
+        sc_eps = np.array([r["eps"] for r in semiclass_res["der"]])
+        sc_c2 = np.array([r["c2_vee"]["rel_yield"] for r in semiclass_res["der"]])
+        ax_a.semilogy(sc_eps, sc_c2, ls="-.", lw=2.0, color="#059669", zorder=3.0,
+                      label=r"2D semiclassical 2e")
 
     if sae_ds:
         se, sy = rel_harm(sae_ds, 21)
-        ax_a.semilogy(se, sy, "^--", color="#64748b", lw=1.0, ms=4.0,
-                      mfc="white", mew=0.95, zorder=4,
-                      label=r"3D SAE 1e H21 (65.1 eV)")
+        ax_a.semilogy(se, sy, "^--", color="#64748b", lw=1.4, ms=5.6,
+                      mfc="white", mew=1.3, zorder=4, label=r"3D SAE 1e (H21)")
 
     e6, y21 = rel_harm(full_ds, 21)
     _, y35 = rel_harm(full_ds, 35)
     _, y43 = rel_harm(full_ds, 43)
     _, y45 = rel_harm(full_ds, 45)
 
-    hf_map = {h["harmonic"]: h for h in harm_fits}
-    ax_a.semilogy(e6, y21, "o-", color="#0284c7", lw=1.35, ms=4.0, zorder=6,
-                  label=rf"6D SER H21 (65.1 eV, $\alpha\!=\!{hf_map[21]['alpha']:.1f}$)")
-    ax_a.semilogy(e6, y35, "v-", color="#0d9488", lw=1.25, ms=4.0, zorder=5.5,
-                  label=rf"6D DER H35 (108.5 eV, $\alpha\!=\!{hf_map[35]['alpha']:.1f}$)")
-    ax_a.semilogy(e6, y43, "s-", color="#7c3aed", lw=1.35, ms=3.8, zorder=6,
-                  label=rf"6D DER H43 (133.3 eV, $\alpha\!=\!{hf_map[43]['alpha']:.1f}$)")
-    ax_a.semilogy(e6, y45, "D-", color="#be185d", lw=1.25, ms=3.5, zorder=5.8,
-                  label=rf"6D DER H45 (139.5 eV, $\alpha\!=\!{hf_map[45]['alpha']:.1f}$)")
+    ax_a.semilogy(e6, y21, "o-", color="#0284c7", lw=2.0, ms=5.8, zorder=6, label=r"6D SER (H21)")
+    ax_a.semilogy(e6, y35, "v-", color="#0d9488", lw=1.85, ms=5.8, zorder=5.5, label=r"6D DER (H35)")
+    ax_a.semilogy(e6, y43, "s-", color="#7c3aed", lw=1.95, ms=5.4, zorder=6, label=r"6D DER (H43)")
+    ax_a.semilogy(e6, y45, "D-", color="#be185d", lw=1.85, ms=5.0, zorder=5.8, label=r"6D DER (H45)")
 
-    # Overlay K_max=0 monopole-only lateral-repulsion dissection points (H35 & H45)
+    # Same-basis 112ch K_max=0 monopole-only controls (H35 & H45)
     if kmax0_ds and len(kmax0_ds) >= 2:
         kf_map = {h["harmonic"]: h for h in kmax0_fits}
         ek0, yk35 = rel_harm(kmax0_ds, 35)
         _, yk45 = rel_harm(kmax0_ds, 45)
         ek_dense = np.linspace(0.0, float(np.max(ek0)), 120)
         ax_a.semilogy(ek_dense, np.exp(-kf_map[35]["alpha"] * ek_dense ** 2), ":",
-                      color="#0f766e", lw=1.05, zorder=6.3)
-        ax_a.semilogy(ek0, yk35, "v", color="#0f766e", ls="none", ms=4.4,
-                      mfc="white", mew=1.1, zorder=6.5)
-        ax_a.semilogy([], [], "v:", color="#0f766e", lw=1.05, ms=4.2,
-                      mfc="white", mew=1.05,
-                      label=rf"$K_{{\max}}\!=\!0$ H35 ($\alpha\!=\!{kf_map[35]['alpha']:.1f}$)")
+                      color="#d97706", lw=1.45, zorder=6.3)
+        ax_a.semilogy(ek0, yk35, "v", color="#d97706", ls="none", ms=6.2,
+                      mfc="white", mew=1.5, zorder=6.5)
         ax_a.semilogy(ek_dense, np.exp(-kf_map[45]["alpha"] * ek_dense ** 2), ":",
-                      color="#d97706", lw=1.05, zorder=6.4)
-        ax_a.semilogy(ek0, yk45, "D", color="#d97706", ls="none", ms=4.0,
-                      mfc="white", mew=1.1, zorder=6.6)
-        ax_a.semilogy([], [], "D:", color="#d97706", lw=1.05, ms=3.8,
-                      mfc="white", mew=1.05,
-                      label=rf"$K_{{\max}}\!=\!0$ H45 ($\alpha\!=\!{kf_map[45]['alpha']:.1f}$)")
+                      color="#d97706", lw=1.45, zorder=6.4)
+        ax_a.semilogy(ek0, yk45, "D", color="#d97706", ls="none", ms=5.8,
+                      mfc="white", mew=1.5, zorder=6.6)
+        ax_a.semilogy([], [], "D:", color="#d97706", lw=1.45, ms=5.5,
+                      mfc="white", mew=1.4, label=r"$K_{\max}=0$ (H35, H45)")
 
-    # Overlay 293ch 58.8M-unknown converged DER band anchors at eps = 0.20
+    # Expanded 293ch (l_max=4, L_max=6) DER band sensitivity check at eps = 0.20
     if conv293_ds and 0.0 in conv293_ds and 0.20 in conv293_ds:
         r293_95 = conv293_ds[0.20]["der_band_95_155"] / conv293_ds[0.0]["der_band_95_155"]
         r293_125 = conv293_ds[0.20]["der_band_125_155"] / conv293_ds[0.0]["der_band_125_155"]
-        ax_a.plot([0.20, 0.20], [r293_95, r293_125], "-", color="#991b1b", lw=1.0, zorder=7.2)
-        ax_a.semilogy([0.20], [r293_125], "*", color="#fef08a", mec="#991b1b",
-                      mew=0.95, ms=7.2, ls="none", zorder=7.5,
-                      label=r"293ch DER ($\alpha_{\mathrm{eff}}\!=\!77$–$89$)")
+        ax_a.plot([0.20, 0.20], [r293_95, r293_125], "-", color="#991b1b", lw=1.5, zorder=7.2)
+        ax_a.semilogy([0.20], [r293_125], "*", color="#fde047", mec="#991b1b",
+                      mew=1.25, ms=10.5, ls="none", zorder=7.5,
+                      label=r"293-ch check ($\varepsilon=0.20$)")
         ax_a.semilogy([0.20], [r293_95], "*", color="#fde047", mec="#991b1b",
-                      mew=0.95, ms=6.8, ls="none", zorder=7.5)
+                      mew=1.25, ms=10.0, ls="none", zorder=7.5)
 
-    ax_a.set_xlim(-0.014, e_max + 0.018)
-    ax_a.set_ylim(3.5e-6, 2.4)
-    ax_a.set_xlabel(r"Driving ellipticity $\varepsilon$", labelpad=2.5)
-    ax_a.set_ylabel(r"Normalized harmonic yield $Y(\varepsilon)/Y(0)$", labelpad=2.5)
+    ax_a.set_xlim(-0.015, e_max + 0.018)
+    ax_a.set_ylim(3.5e-6, 2.5)
+    ax_a.set_xlabel(r"Driving ellipticity $\varepsilon$", labelpad=4.0)
+    ax_a.set_ylabel(r"Normalized harmonic yield $Y(\varepsilon)/Y(0)$", labelpad=4.0)
     ax_a.xaxis.set_major_locator(mticker.MultipleLocator(0.1))
     ax_a.xaxis.set_minor_locator(mticker.MultipleLocator(0.05))
     ax_a.yaxis.set_major_locator(mticker.LogLocator(base=10.0, numticks=8))
     ax_a.tick_params(top=True, right=True, which="both")
-    ax_a.grid(True, which="major", ls=":", lw=0.45, color="#cbd5e1", alpha=0.7)
-    ax_a.legend(loc="lower left", frameon=True, facecolor="white", edgecolor="#cbd5e1",
-                framealpha=0.93, fontsize=5.55, handlelength=1.4, handletextpad=0.3,
-                borderpad=0.22, labelspacing=0.135)
-    ax_a.text(-0.155, 1.02, "(a)", transform=ax_a.transAxes, fontsize=9.5,
-              fontweight="bold", va="top", ha="left")
+    ax_a.grid(True, which="major", ls=":", lw=0.6, color="#cbd5e1", alpha=0.75)
 
-    # ---- Panel (b) Upper: Harmonic-resolved alpha(E) & eps_1/2(E) + K_max=0 + 293ch ----
-    ax_b.axvspan(50.0, 75.0, color="#e0f2fe", alpha=0.85, zorder=0, lw=0)
-    ax_b.axvspan(100.0, 150.0, color="#f3e8ff", alpha=0.75, zorder=0, lw=0)
+    # Panel (a) standardized external legend directly above ax_a (5 rows x 2 cols, flush)
+    ha, la = ax_a.get_legend_handles_labels()
+    leg_a = ax_a.legend(
+        ha, la,
+        loc="lower left",
+        bbox_to_anchor=(0.0, 1.03, 1.0, 0.28),
+        mode="expand",
+        ncol=2,
+        fontsize=9.4,
+        handlelength=1.85,
+        handletextpad=0.35,
+        columnspacing=0.65,
+        borderpad=0.35,
+        labelspacing=0.22,
+        **LEGEND_STYLE,
+    )
+    leg_a.get_frame().set_linewidth(0.85)
+
+    # ---- Panel (b) Upper: Decay Rate alpha(E) with Synchronized Secondary Axis eps_1/2 ----
+    ax_b.axvspan(50.0, 75.0, color="#e0f2fe", alpha=0.80, zorder=0, lw=0)
+    ax_b.axvspan(100.0, 150.0, color="#f3e8ff", alpha=0.72, zorder=0, lw=0)
 
     ev_all = np.array([h["energy_ev"] for h in harm_fits])
     al_all = np.array([h["alpha"] for h in harm_fits])
-    eh_all = np.array([h["eps_half"] for h in harm_fits])
     hn_all = np.array([h["harmonic"] for h in harm_fits])
 
     notch_set = {31, 37, 39, 41}
     is_notch = np.array([hn in notch_set for hn in hn_all])
     is_clean = ~is_notch
 
-    # Reference horizontal lines
-    ax_b.axhline(alpha_ser, color="#0284c7", ls="--", lw=1.05, zorder=2)
-    ax_b.axhline(2.0 * alpha_ser, color="#111827", ls=":", lw=1.15, zorder=2)
-    ax_b.axhline(alpha_der, color="#6d28d9", ls="-.", lw=1.0, alpha=0.8, zorder=2)
+    # Clean horizontal reference lines (labeled in unified external legend — zero interior clutter)
+    ax_b.axhline(alpha_ser, color="#0284c7", ls="--", lw=1.45, zorder=2,
+                 label=rf"$\alpha_{{\mathrm{{SER}}}}={alpha_ser:.1f}$")
+    ax_b.axhline(2.0 * alpha_ser, color="#111827", ls=":", lw=1.65, zorder=2,
+                 label=rf"$2\alpha_{{\mathrm{{SER}}}}={2.0*alpha_ser:.1f}$")
+    ax_b.axhline(alpha_der, color="#7c3aed", ls="-.", lw=1.45, alpha=0.88, zorder=2,
+                 label=rf"$\alpha_{{\mathrm{{DER}}}}={alpha_der:.1f}$")
 
-    # Full harmonic connector (subtle dotted) + clean plateau line
-    ax_b.plot(ev_all, al_all, ls=":", lw=0.85, color="#8b5cf6", alpha=0.75, zorder=3)
     ser_clean = (hn_all <= 29) & is_clean
     der_clean = (hn_all >= 33) & is_clean
-    ax_b.plot(ev_all[ser_clean], al_all[ser_clean], "-", lw=1.4, color="#6d28d9", zorder=4)
-    ax_b.plot(ev_all[der_clean], al_all[der_clean], "-", lw=1.4, color="#6d28d9", zorder=4)
+    ax_b.plot(ev_all[ser_clean], al_all[ser_clean], "-", lw=2.0, color="#7c3aed", zorder=4)
+    ax_b.plot(ev_all[der_clean], al_all[der_clean], "-", lw=2.0, color="#7c3aed", zorder=4)
 
-    ax_b.plot(ev_all[is_clean], al_all[is_clean], "o", color="#6d28d9", ms=4.3, zorder=5,
-              label=r"$\alpha(E)$")
-    ax_b.plot(ev_all[is_notch], al_all[is_notch], "o", color="#6d28d9", mfc="white",
-              mew=1.15, ms=4.3, zorder=5, label=r"Notches")
+    ax_b.plot(ev_all[is_clean], al_all[is_clean], "o", color="#7c3aed", ms=6.2, zorder=5,
+              label=r"6D clean $\alpha$")
+    ax_b.plot(ev_all[is_notch], al_all[is_notch], "o", color="#7c3aed", mfc="white",
+              mew=1.6, ms=6.2, zorder=5, label=r"$\varepsilon=0$ dips")
 
-    # Overlay K_max=0 clean harmonic alphas (H21, H33, H35, H43, H45, H47)
+    # Same-basis 112ch K_max=0 clean harmonics
     if kmax0_fits:
         k_harms = {21, 33, 35, 43, 45, 47}
         ev_k = np.array([h["energy_ev"] for h in kmax0_fits if h["harmonic"] in k_harms])
         al_k = np.array([h["alpha"] for h in kmax0_fits if h["harmonic"] in k_harms])
         hn_k = np.array([h["harmonic"] for h in kmax0_fits if h["harmonic"] in k_harms])
         m_kder = hn_k >= 33
-        ax_b.plot(ev_k[m_kder], al_k[m_kder], "--", lw=0.95, color="#d97706", alpha=0.85, zorder=4.6)
-        ax_b.plot(ev_k, al_k, "D", color="#d97706", mfc="#fef3c7", mew=1.05, ms=3.7, zorder=5.4,
-                  label=r"$K_{\max}\!=\!0$")
+        ax_b.plot(ev_k[m_kder], al_k[m_kder], "--", lw=1.45, color="#d97706", alpha=0.90, zorder=4.6)
+        ax_b.plot(ev_k, al_k, "D", color="#d97706", mfc="#fef3c7", mew=1.45, ms=5.6, zorder=5.4,
+                  label=r"112-ch $K_{\max}=0$")
 
-    # Overlay 293ch 125-155 eV effective DER decay rate bar + star anchor
+    # Expanded 293ch (l_max=4) 125-155 eV DER band check
     if conv293_ds and 0.0 in conv293_ds and 0.20 in conv293_ds:
         r293_125 = conv293_ds[0.20]["der_band_125_155"] / conv293_ds[0.0]["der_band_125_155"]
         al293_125 = -math.log(max(r293_125, 1e-300)) / (0.20 ** 2)
-        ax_b.plot([129.5, 148.0], [al293_125, al293_125], "-", color="#991b1b", lw=1.1, zorder=5.6)
-        ax_b.plot([139.0], [al293_125], "*", color="#fde047", mec="#991b1b", mew=0.9,
-                  ms=6.4, zorder=5.8, label="293ch")
+        ax_b.plot([125.0, 148.5], [al293_125, al293_125], "-", color="#991b1b", lw=1.8, zorder=5.6)
+        ax_b.plot([136.8], [al293_125], "*", color="#fde047", mec="#991b1b", mew=1.2,
+                  ms=10.0, zorder=5.8, label=r"293-ch check")
 
     ax_b.set_xlim(49.0, 149.5)
-    ax_b.set_ylim(4.0, 94.0)
-    ax_b.set_ylabel(r"Decay rate $\alpha$ ($e^{-\alpha\varepsilon^2}$)", color="#5b21b6", labelpad=2.5)
+    ax_b.set_ylim(9.0, 92.0)
+    ax_b.set_ylabel(r"Decay rate $\alpha$", color="#5b21b6", labelpad=4.0)
     ax_b.tick_params(axis="y", colors="#5b21b6")
     ax_b.tick_params(axis="x", labelbottom=False, top=True)
     ax_b.xaxis.set_major_locator(mticker.MultipleLocator(20))
     ax_b.xaxis.set_minor_locator(mticker.MultipleLocator(5))
     ax_b.yaxis.set_major_locator(mticker.MultipleLocator(20))
-    ax_b.grid(True, which="major", ls=":", lw=0.45, color="#cbd5e1", alpha=0.7)
+    ax_b.grid(True, which="major", ls=":", lw=0.6, color="#cbd5e1", alpha=0.75)
 
-    # Direct clean annotations for SER and DER plateau levels in open regions
-    ax_b.text(51.2, alpha_ser - 7.5, rf"$\alpha_{{\mathrm{{SER}}}}\!=\!{alpha_ser:.1f}$",
-              fontsize=6.4, color="#0369a1", ha="left", va="top")
-    ax_b.text(76.2, 2.0 * alpha_ser - 1.8, rf"$2\alpha_{{\mathrm{{SER}}}}\!=\!{2*alpha_ser:.1f}$",
-              fontsize=6.3, color="#111827", ha="left", va="top")
-    ax_b.text(76.2, alpha_der + 1.8, rf"$\alpha_{{\mathrm{{DER}}}}\!=\!{alpha_der:.1f}$",
-              fontsize=6.4, color="#5b21b6", ha="left", va="bottom", fontweight="bold")
-    ax_b.annotate("H37, H41\nnotches", xy=(114.7, 14.9), xytext=(94.0, 11.2),
-                  fontsize=6.0, color="#475569", ha="center", va="center",
-                  arrowprops=dict(arrowstyle="->", color="#64748b", lw=0.65, shrinkB=3))
+    # Synchronized exact secondary right y-axis: eps_1/2 = sqrt(ln 2 / alpha)
+    def alpha_to_eh(a):
+        return np.sqrt(np.log(2.0) / np.maximum(np.asarray(a, dtype=float), 1e-6))
 
-    # Twin right y-axis: half-width eps_1/2(E)
-    ax_b2 = ax_b.twinx()
-    ax_b2.plot(ev_all, eh_all, ls=":", lw=0.75, color="#10b981", alpha=0.7, zorder=2.5)
-    ax_b2.plot(ev_all[ser_clean], eh_all[ser_clean], "--", lw=1.1, color="#047857", zorder=3.5)
-    ax_b2.plot(ev_all[der_clean], eh_all[der_clean], "--", lw=1.1, color="#047857", zorder=3.5)
-    ax_b2.plot(ev_all[is_clean], eh_all[is_clean], "s", color="#047857", ms=3.4, zorder=4.5,
-               label=r"$\varepsilon_{1/2}$")
-    ax_b2.plot(ev_all[is_notch], eh_all[is_notch], "s", color="#047857", mfc="white",
-               mew=1.0, ms=3.5, zorder=4.5)
-    ax_b2.set_ylim(0.075, 0.258)
-    ax_b2.set_ylabel(r"Half-width $\varepsilon_{1/2}$", color="#047857", labelpad=3.0)
-    ax_b2.tick_params(axis="y", colors="#047857")
-    ax_b2.yaxis.set_major_locator(mticker.MultipleLocator(0.04))
+    def eh_to_alpha(eh):
+        return np.log(2.0) / (np.maximum(np.asarray(eh, dtype=float), 1e-6) ** 2)
 
-    h1, l1 = ax_b.get_legend_handles_labels()
-    h2, l2 = ax_b2.get_legend_handles_labels()
-    ax_b.legend(h1 + h2, l1 + l2, loc="upper left", frameon=True, facecolor="white",
-                edgecolor="#cbd5e1", framealpha=0.92, fontsize=5.65, ncol=5,
-                handlelength=0.95, handletextpad=0.22, columnspacing=0.38, borderpad=0.20)
-    ax_b.text(-0.155, 1.04, "(b)", transform=ax_b.transAxes, fontsize=9.5,
-              fontweight="bold", va="top", ha="left")
+    sec_y = ax_b.secondary_yaxis("right", functions=(alpha_to_eh, eh_to_alpha))
+    sec_y.set_yticks([0.20, 0.15, 0.12, 0.10, 0.09])
+    sec_y.set_yticklabels(["0.20", "0.15", "0.12", "0.10", "0.09"])
+    sec_y.set_ylabel(r"Half-width $\varepsilon_{1/2}$", color="#0f766e", labelpad=5.0)
+    sec_y.tick_params(axis="y", colors="#0f766e", labelsize=10.8, direction="in", length=4.5, width=0.9)
 
-    # ---- Panel (b) Bottom Sub-Strip: Stokes Circularity |S3|/S0 ----
-    ax_s.axvspan(50.0, 75.0, color="#e0f2fe", alpha=0.85, zorder=0, lw=0)
-    ax_s.axvspan(100.0, 150.0, color="#f3e8ff", alpha=0.75, zorder=0, lw=0)
-    ax_s.axhspan(0.60, 0.73, color="#fce7f3", alpha=0.65, zorder=1, lw=0)
+    # ---- Panel (b) Bottom Sub-Strip: Stokes Circularity |S_3|/S_0 ----
+    ax_s.axvspan(50.0, 75.0, color="#e0f2fe", alpha=0.80, zorder=0, lw=0)
+    ax_s.axvspan(100.0, 150.0, color="#f3e8ff", alpha=0.72, zorder=0, lw=0)
 
     s3_030 = np.array([abs(h["s3_at_030"]) for h in harm_fits])
-    ax_s.plot(ev_all, s3_030, "o-", color="#be185d", lw=1.25, ms=3.5, zorder=4,
-              label=r"$\varepsilon\!=\!0.30$")
+    ax_s.plot(ev_all, s3_030, "o-", color="#be185d", lw=1.9, ms=5.4, zorder=4,
+              label=r"$|S_3|/S_0\ (\varepsilon=0.30)$")
     if 0.45 in full_ds:
         s3_045 = np.array([full_ds[0.45]["harms"][int(hn)]["abs_s3_norm"] for hn in hn_all])
-        ax_s.plot(ev_all, s3_045, "^--", color="#64748b", lw=0.85, ms=2.7,
-                  mfc="white", mew=0.8, alpha=0.85, zorder=3,
-                  label=r"$\varepsilon\!=\!0.45$")
+        ax_s.plot(ev_all, s3_045, "^--", color="#64748b", lw=1.4, ms=4.8,
+                  mfc="white", mew=1.25, alpha=0.92, zorder=3,
+                  label=r"$|S_3|/S_0\ (\varepsilon=0.45)$")
 
     ax_s.set_ylim(0.0, 0.98)
     ax_s.set_yticks([0.0, 0.4, 0.8])
-    ax_s.set_xlabel(r"Harmonic photon energy $E$ (eV)", labelpad=2.5)
-    ax_s.set_ylabel(r"$|S_3|/S_0$", labelpad=4.0)
+    ax_s.set_xlabel(r"Photon energy $\hbar\Omega$ (eV)", labelpad=4.0)
+    ax_s.set_ylabel(r"$|S_3|/S_0$", labelpad=6.0)
     ax_s.tick_params(top=True, right=True, which="both")
-    ax_s.grid(True, which="major", ls=":", lw=0.45, color="#cbd5e1", alpha=0.7)
-    ax_s.legend(loc="upper right", frameon=True, facecolor="white", edgecolor="#cbd5e1",
-                framealpha=0.92, fontsize=5.9, ncol=1, handlelength=1.2,
-                handletextpad=0.3, borderpad=0.2, labelspacing=0.15)
-    ax_s.text(121.0, 0.77, "0.60–0.73", fontsize=6.0, color="#9d174d", ha="center", va="bottom")
+    ax_s.grid(True, which="major", ls=":", lw=0.6, color="#cbd5e1", alpha=0.75)
+
+    # Combined standardized external legend above ax_b (5 rows x 2 cols -> IDENTICAL height to leg_a!)
+    hb, lb = ax_b.get_legend_handles_labels()
+    hs, ls_lbl = ax_s.get_legend_handles_labels()
+    # Order cleanly: 5 items per column (9 real items -> exact 5-row height matching leg_a!)
+    leg_b = ax_b.legend(
+        hb + hs, lb + ls_lbl,
+        loc="lower left",
+        bbox_to_anchor=(0.0, 1.055, 1.0, 0.50),
+        mode="expand",
+        ncol=2,
+        fontsize=9.4,
+        handlelength=1.85,
+        handletextpad=0.35,
+        columnspacing=0.65,
+        borderpad=0.35,
+        labelspacing=0.22,
+        **LEGEND_STYLE,
+    )
+    leg_b.get_frame().set_linewidth(0.85)
+
+    # Exact 0.00 pt horizontally aligned panel letters (a) and (b)
+    fig.text(0.014, 0.982, "(a)", fontsize=15.0, fontweight="bold", va="top", ha="left")
+    fig.text(0.492, 0.982, "(b)", fontsize=15.0, fontweight="bold", va="top", ha="left")
 
     pdf_path = os.path.join(out_dir, "fig2_cooperative_law.pdf")
     png_path = os.path.join(out_dir, "fig2_cooperative_law.png")
@@ -574,45 +588,42 @@ def make_fig2_cooperative_law(full_ds, sae_ds, kmax0_ds, conv293_ds, harm_fits, 
 
 def make_fig3_entanglement(full_ds, conv293_ds, out_dir):
     """
-    Fig. 3 (PRL single-column: 3.375 in x 3.45 in, 2-panel vertical (a) and (b)):
-      (a) Time-resolved 6D von Neumann entanglement entropy S_vN(t) (upper strip)
-          and double-continuum population P_II(t) (lower strip) during the 8-cycle
-          pulse for eps = 0.00, 0.20, 0.45.
-      (b) Complete 11-point ellipticity dependence (eps = 0.00..0.50) contrasting
-          exponential collapse of peak P_II(eps)/P_II(0) (220x drop) and DER yield
-          (1.3e4x integrated / 6.1e4x median drop) against resilient normalized
-          driven 6D entanglement gain Delta S_vN(eps)/Delta S_vN(0) (right linear axis),
-          including 58.8M-unknown 293ch converged star benchmarks at eps = 0.20
-          (Delta S_vN ratio = 0.751 tracking ionization 0.791, vs P_II = 0.182 and
-          DER = 0.0282 [35.5x drop]).
+    Fig. 3 (PRL 1-column, 4.82 in x 5.65 in -> 3.375 in x 3.96 in at 0.70x):
+      (a) Time-resolved 6D von Neumann entanglement entropy S_vN(t) (top) and
+          double-continuum population 10^5 P_II(t) (bottom) during the 8-cycle pulse.
+      (b) 11-point ellipticity dependence contrasting collapse of P_II and DER yields
+          against resilient entanglement gain Delta S_vN(eps)/Delta S_vN(0), plus
+          293-channel (l_max=4) sensitivity stars at eps=0.20.
+    Zero interior legends, zero interior arrows/text boxes, 0.00 pt vertical alignment.
     """
-    w_in, h_in = 3.375, 3.45
+    w_in, h_in = 4.82, 5.65
     fig = plt.figure(figsize=(w_in, h_in))
 
-    ax_a1 = fig.add_axes([0.190, 0.730, 0.770, 0.195])
-    ax_a2 = fig.add_axes([0.190, 0.520, 0.770, 0.190], sharex=ax_a1)
-    ax_b = fig.add_axes([0.190, 0.112, 0.640, 0.305])
+    # Strict 0.00 pt left alignment across all axes (x_left = 0.195)
+    ax_a1 = fig.add_axes([0.195, 0.740, 0.745, 0.165])
+    ax_a2 = fig.add_axes([0.195, 0.555, 0.745, 0.165], sharex=ax_a1)
+    ax_b = fig.add_axes([0.195, 0.095, 0.610, 0.255])
 
     t_env = np.linspace(0.0, 8.0, 300)
     env = np.sin(math.pi * t_env / 8.0) ** 4
 
-    ax_a1.fill_between(t_env, 0.0595, 0.0595 + 0.0110 * env, color="#e2e8f0", alpha=0.5, zorder=0, lw=0)
-    ax_a2.fill_between(t_env, 0.0, 1.62 * env, color="#e2e8f0", alpha=0.45, zorder=0, lw=0)
+    ax_a1.fill_between(t_env, 0.0595, 0.0595 + 0.0112 * env, color="#e2e8f0", alpha=0.55, zorder=0, lw=0)
+    ax_a2.fill_between(t_env, 0.0, 1.65 * env, color="#e2e8f0", alpha=0.50, zorder=0, lw=0)
 
     gs_svn = full_ds[0.0]["gs_svn"]
-    ax_a1.axhline(gs_svn, color="#64748b", ls=":", lw=0.8, zorder=1)
+    ax_a1.axhline(gs_svn, color="#64748b", ls=":", lw=1.15, zorder=1)
 
     trace_styles = [
-        (0.00, "#1e1b4b", "o", "-", 1.25, r"$\varepsilon\!=\!0.00$"),
-        (0.20, "#0d9488", "s", "-", 1.25, r"$\varepsilon\!=\!0.20$"),
-        (0.45, "#dc2626", "^", "-", 1.20, r"$\varepsilon\!=\!0.45$"),
+        (0.00, "#1e1b4b", "o", "-", 1.9, r"$\varepsilon=0.00$"),
+        (0.20, "#0d9488", "s", "-", 1.9, r"$\varepsilon=0.20$"),
+        (0.45, "#dc2626", "^", "-", 1.85, r"$\varepsilon=0.45$"),
     ]
     for eps, col, mk, ls, lw, lbl in trace_styles:
         if eps not in full_ds:
             continue
         rec = full_ds[eps]
         ax_a1.plot(rec["vn_t"] / T0_AU, rec["vn_vals"], marker=mk, ls=ls, color=col,
-                   lw=lw, ms=2.5, zorder=4, label=lbl)
+                   lw=lw, ms=3.8, zorder=4, label=lbl)
         t_all = rec["raw"]["t"] / T0_AU
         pii_scaled = rec["raw"]["p_ii"] * 1e5
         ax_a2.plot(t_all, pii_scaled, ls=ls, color=col, lw=lw, zorder=4, label=lbl)
@@ -620,30 +631,34 @@ def make_fig3_entanglement(full_ds, conv293_ds, out_dir):
     ax_a1.set_xlim(0.0, 8.0)
     ax_a1.set_ylim(0.0595, 0.0718)
     ax_a1.set_yticks([0.060, 0.065, 0.070])
-    ax_a1.set_ylabel(r"$S_{\mathrm{vN}}(t)$", labelpad=3.0)
+    ax_a1.set_ylabel(r"$S_{\mathrm{vN}}(t)$", labelpad=4.0)
     ax_a1.tick_params(axis="x", labelbottom=False, top=True)
     ax_a1.tick_params(axis="y", right=True)
     ax_a1.xaxis.set_major_locator(mticker.MultipleLocator(2.0))
     ax_a1.xaxis.set_minor_locator(mticker.MultipleLocator(0.5))
-    ax_a1.grid(True, which="major", ls=":", lw=0.45, color="#cbd5e1", alpha=0.7)
-    ax_a1.legend(bbox_to_anchor=(0.52, 1.03), loc="lower center", ncol=3, frameon=True,
-                 facecolor="white", edgecolor="#cbd5e1", framealpha=0.95, fontsize=6.2,
-                 handlelength=1.15, handletextpad=0.3, columnspacing=0.65, borderpad=0.22)
-    ax_a1.text(0.22, 0.0686, "Resilient 6D\nentanglement", fontsize=6.2, color="#0f766e",
-               ha="left", va="center")
-    ax_a1.text(-0.235, 1.24, "(a)", transform=ax_a1.transAxes, fontsize=9.5,
-               fontweight="bold", va="top", ha="left")
+    ax_a1.grid(True, which="major", ls=":", lw=0.6, color="#cbd5e1", alpha=0.75)
+
+    # Panel (a) standardized external legend directly above ax_a1
+    leg_a = ax_a1.legend(
+        bbox_to_anchor=(0.0, 1.09, 1.0, 0.25),
+        loc="lower left",
+        mode="expand",
+        ncol=3,
+        fontsize=9.8,
+        handlelength=1.4,
+        handletextpad=0.35,
+        columnspacing=0.65,
+        borderpad=0.32,
+        **LEGEND_STYLE,
+    )
+    leg_a.get_frame().set_linewidth(0.85)
 
     ax_a2.set_ylim(-0.07, 1.82)
     ax_a2.set_yticks([0.0, 0.8, 1.6])
-    ax_a2.set_xlabel(r"Time $t / T_0$ (optical cycles)", labelpad=2.0)
-    ax_a2.set_ylabel(r"$10^5\,P_{\mathrm{II}}(t)$", labelpad=5.0)
+    ax_a2.set_xlabel(r"Driving laser time $t/T_0$", labelpad=3.5)
+    ax_a2.set_ylabel(r"$10^5\,P_{\mathrm{II}}(t)$", labelpad=8.0)
     ax_a2.tick_params(top=True, right=True, which="both")
-    ax_a2.grid(True, which="major", ls=":", lw=0.45, color="#cbd5e1", alpha=0.7)
-    ax_a2.annotate(r"$220\times$ collapse", xy=(4.85, 0.03), xytext=(1.65, 0.96),
-                   fontsize=6.3, color="#b91c1c", ha="center", va="center",
-                   arrowprops=dict(arrowstyle="->", color="#dc2626", lw=0.75, shrinkB=2))
-    ax_a2.text(6.95, 1.32, r"$I(t)$", fontsize=6.3, color="#64748b", ha="center", va="center")
+    ax_a2.grid(True, which="major", ls=":", lw=0.6, color="#cbd5e1", alpha=0.75)
 
     # ---- Panel (b): 11-Point Ellipticity Collapse vs Normalized Delta S_vN + 293ch ----
     eps_arr = np.array(sorted(full_ds.keys()))
@@ -656,59 +671,73 @@ def make_fig3_entanglement(full_ds, conv293_ds, out_dir):
     ion_rel = np.array([full_ds[e]["ion_frac"] / r0["ion_frac"] for e in eps_arr])
     d_svn_rel = np.array([full_ds[e]["delta_svn"] / r0["delta_svn"] for e in eps_arr])
 
-    ax_b.semilogy(eps_arr, ion_rel, "^:", color="#d97706", lw=1.15, ms=3.5, zorder=3,
-                  label=r"Ionization $1\!-\!N$")
-    ax_b.semilogy(eps_arr, pii_rel, "D-", color="#dc2626", lw=1.25, ms=3.4, zorder=4,
+    ax_b.semilogy(eps_arr, ion_rel, "^:", color="#d97706", lw=1.75, ms=5.2, zorder=3,
+                  label=r"Ionization $1-N$")
+    ax_b.semilogy(eps_arr, pii_rel, "D-", color="#dc2626", lw=1.9, ms=5.0, zorder=4,
                   label=r"Peak $P_{\mathrm{II}}$")
-    ax_b.semilogy(eps_arr, der_int_rel, "s--", color="#7c3aed", lw=1.2, ms=3.3, zorder=4,
+    ax_b.semilogy(eps_arr, der_int_rel, "s--", color="#7c3aed", lw=1.85, ms=4.8, zorder=4,
                   label=r"DER band")
-    ax_b.semilogy(eps_arr, der_med_rel, "v-.", color="#be185d", lw=1.05, ms=3.3, zorder=3.8,
+    ax_b.semilogy(eps_arr, der_med_rel, "v-.", color="#be185d", lw=1.65, ms=4.8, zorder=3.8,
                   label=r"DER median")
 
-    # 293ch converged star markers on left log axis (P_II and DER band at eps=0.20)
     if conv293_ds and 0.0 in conv293_ds and 0.20 in conv293_ds:
         c0, c2 = conv293_ds[0.0], conv293_ds[0.20]
         ax_b.semilogy([0.20], [c2["peak_pii"] / c0["peak_pii"]], "*",
-                      color="#fde047", mec="#b91c1c", mew=0.85, ms=6.0, ls="none", zorder=6.5)
+                      color="#fde047", mec="#b91c1c", mew=1.15, ms=9.5, ls="none", zorder=6.5)
         ax_b.semilogy([0.20], [c2["der_band_95_155"] / c0["der_band_95_155"]], "*",
-                      color="#fde047", mec="#5b21b6", mew=0.85, ms=6.0, ls="none", zorder=6.5)
+                      color="#fde047", mec="#5b21b6", mew=1.15, ms=9.5, ls="none", zorder=6.5)
 
     ax_b.set_xlim(-0.015, e_max + 0.018)
-    ax_b.set_ylim(2.5e-6, 18.0)
-    ax_b.set_xlabel(r"Driving ellipticity $\varepsilon$", labelpad=2.0)
-    ax_b.set_ylabel("Normalized yield / pop.", labelpad=2.5)
+    ax_b.set_ylim(4.0e-6, 400.0)
+    ax_b.set_xlabel(r"Driving ellipticity $\varepsilon$", labelpad=3.5)
+    ax_b.set_ylabel("Normalized yield\nor population", labelpad=4.0, fontsize=11.8)
     ax_b.xaxis.set_major_locator(mticker.MultipleLocator(0.1))
     ax_b.xaxis.set_minor_locator(mticker.MultipleLocator(0.05))
     ax_b.set_yticks([1e-5, 1e-4, 1e-3, 1e-2, 1e-1, 1e0])
     ax_b.tick_params(top=True, which="both")
-    ax_b.grid(True, which="major", ls=":", lw=0.45, color="#cbd5e1", alpha=0.7)
+    ax_b.grid(True, which="major", ls=":", lw=0.6, color="#cbd5e1", alpha=0.75)
 
     # Right linear axis: dimensionless Delta S_vN(eps) / Delta S_vN(0)
     ax_b2 = ax_b.twinx()
-    ax_b2.plot(eps_arr, d_svn_rel, "o-", color="#0d9488", lw=1.5, ms=3.9,
-               mec="white", mew=0.55, zorder=6,
+    ax_b2.plot(eps_arr, d_svn_rel, "o-", color="#0d9488", lw=2.2, ms=5.8,
+               mec="white", mew=0.8, zorder=6,
                label=r"$\Delta S_{\mathrm{vN}}/\Delta S_{\mathrm{vN}}(0)$")
     if conv293_ds and 0.0 in conv293_ds and 0.20 in conv293_ds:
         c0, c2 = conv293_ds[0.0], conv293_ds[0.20]
         r_svn293 = c2["delta_svn"] / c0["delta_svn"]
-        ax_b2.plot([0.0, 0.20], [1.0, r_svn293], "--", color="#0f766e", lw=0.95, alpha=0.85, zorder=6.2)
+        ax_b2.plot([0.0, 0.20], [1.0, r_svn293], "--", color="#0f766e", lw=1.45, alpha=0.90, zorder=6.2)
         ax_b2.plot([0.20], [r_svn293], "*", color="#fde047", mec="#0f766e",
-                   mew=0.85, ms=6.3, ls="none", zorder=7,
-                   label=r"293ch ($\varepsilon\!=\!0.20$)")
+                   mew=1.15, ms=9.8, ls="none", zorder=7,
+                   label=r"293-ch check")
 
-    ax_b2.set_ylim(0.0, 1.13)
+    ax_b2.set_ylim(-0.08, 1.12)
     ax_b2.set_yticks([0.0, 0.5, 1.0])
     ax_b2.set_ylabel(r"$\Delta S_{\mathrm{vN}}(\varepsilon)/\Delta S_{\mathrm{vN}}(0)$",
-                     color="#0f766e", labelpad=3.5)
+                     color="#0f766e", labelpad=5.0, fontsize=12.0)
     ax_b2.tick_params(axis="y", colors="#0f766e")
 
+    # Standardized external light legend flush with top panel width [0.195, 0.940]
     h1, l1 = ax_b.get_legend_handles_labels()
     h2, l2 = ax_b2.get_legend_handles_labels()
-    ax_b.legend(h1 + h2, l1 + l2, loc="lower left", frameon=True, facecolor="white",
-                edgecolor="#cbd5e1", framealpha=0.93, fontsize=5.7,
-                handlelength=1.2, handletextpad=0.25, borderpad=0.20, labelspacing=0.13)
-    ax_b.text(-0.282, 1.05, "(b)", transform=ax_b.transAxes, fontsize=9.5,
-              fontweight="bold", va="top", ha="left")
+    leg_b = fig.legend(
+        h1 + h2, l1 + l2,
+        loc="lower left",
+        bbox_to_anchor=(0.195, 0.365, 0.745, 0.095),
+        mode="expand",
+        ncol=2,
+        fontsize=9.3,
+        handlelength=1.6,
+        handletextpad=0.35,
+        columnspacing=0.70,
+        borderpad=0.32,
+        labelspacing=0.22,
+        **LEGEND_STYLE,
+    )
+    leg_b.get_frame().set_linewidth(0.85)
+
+    # Exact 0.00 pt vertically aligned panel letters (a) and (b)
+    fig.text(0.015, 0.980, "(a)", fontsize=15.0, fontweight="bold", va="top", ha="left")
+    fig.text(0.015, 0.455, "(b)", fontsize=15.0, fontweight="bold", va="top", ha="left")
 
     pdf_path = os.path.join(out_dir, "fig3_entanglement.pdf")
     png_path = os.path.join(out_dir, "fig3_entanglement.png")
@@ -725,6 +754,7 @@ def main():
     ap.add_argument("--linz-dir", default=os.path.join(ROOT, "results", "lineshine_real", "6d_vel_verdict_linz"))
     ap.add_argument("--conv293-dir", default=os.path.join(ROOT, "results", "lineshine_real", "6d_ellip_vel_293ch_I090"))
     ap.add_argument("--sae-dir", default="/home/marcelo-group/Desktop/lineshine-tdse/results/lineshine_real/ellip_1e")
+    ap.add_argument("--semiclass-json", default=os.path.join(ROOT, "results", "semiclassical_2e_ellip_predictions.json"))
     ap.add_argument("--out-dir", default=os.path.join(ROOT, "paper", "figures"))
     args = ap.parse_args()
 
@@ -740,18 +770,19 @@ def main():
     vee0_ds = load_wave_dataset(os.path.join(args.data_dir, "he6d_*_vee0_eps*.csv"), odd_harms, mult=1.0)
     kmax0_ds = load_wave_dataset(os.path.join(args.data_dir, "he6d_*_kmax0_eps*.csv"), odd_harms, mult=1.0)
 
-    # Wave 3: 293-channel 58.8M-unknown convergence dataset
+    # Wave 3: 293-channel (l_max=4, L_max=6, dt=0.005) basis-sensitivity dataset
     conv293_ds = {}
     if os.path.isdir(args.conv293_dir):
         conv293_ds = load_wave_dataset(os.path.join(args.conv293_dir, "he6d_*_full_eps*.csv"), odd_harms, mult=1.0)
-        if not kmax0_ds:
-            kmax0_ds = load_wave_dataset(os.path.join(args.conv293_dir, "he6d_*_kmax0_eps*.csv"), odd_harms, mult=1.0)
 
-    # Read-only 11-point 3D Tong-Lin SAE Mode 44 benchmark
+    # Read-only 11-point 3D Tong-Lin SAE benchmark
     sae_pattern = os.path.join(args.data_dir, "he1e_sae_*_eps*.csv")
     sae_ds = load_wave_dataset(sae_pattern, odd_harms, mult=2.0)
     if not sae_ds and os.path.isdir(args.sae_dir):
         sae_ds = load_wave_dataset(os.path.join(args.sae_dir, "he400_eps*.csv"), odd_harms, mult=2.0)
+
+    # First-principles 2D semiclassical 2e trajectory model predictions
+    semiclass_res = json.load(open(args.semiclass_json)) if os.path.exists(args.semiclass_json) else None
 
     eps_arr = np.array(sorted(full_ds.keys()))
 
@@ -818,7 +849,7 @@ def main():
             "harmonic_table": kmax0_fits,
         }
 
-    # Wave 3: 293ch 58.8M-unknown full-6D elliptical convergence summary
+    # Wave 3: 293-channel basis-sensitivity summary
     conv293_summary = {}
     if conv293_ds and 0.0 in conv293_ds:
         c0 = conv293_ds[0.0]
@@ -834,7 +865,7 @@ def main():
             "dr_au": float(m0.get("dr", 0.16)),
             "dt_au": 0.005,
             "real_steps": int(m0.get("real_steps", 88256)),
-            "total_complex_unknowns": int(m0.get("total_unknowns", 58806272)),
+            "total_grid_elements": int(m0.get("total_unknowns", 58806272)),
             "ellipticities": [round(float(e), 2) for e in sorted(conv293_ds.keys())],
             "gs_energy_Ha": float(m0.get("imag_final_energy", -2.90698383838978)),
             "gs_s_vn": c0["gs_svn"],
@@ -854,7 +885,6 @@ def main():
         if 0.20 in conv293_ds:
             c2 = conv293_ds[0.20]
             m2 = c2["meta"]
-            ref2 = float(np.max(c2["S0"][(c2["ev"] >= 15.0) & (c2["ev"] <= 80.0)]))
 
             def eff_fit(r_val):
                 al_e = -math.log(max(r_val, 1e-300)) / (0.20 ** 2)
@@ -900,7 +930,7 @@ def main():
                 "per_harmonic_020_over_000": der_harm_alphas,
             }
 
-    # Nyquist-free 52ch Nr=512 dt=0.005 (lmax=4, Lmax=6, Kmax=8) cross-basis convergence audit
+    # Nyquist-free 52ch Nr=512 dt=0.005 (lmax=4, Lmax=6, Kmax=8) linear check
     conv52_summary = {}
     p52_csv = os.path.join(args.linz_dir, "he3d_vel_52ch_Nr512_dt005_I090.csv")
     p52_json = p52_csv.replace(".csv", ".json")
@@ -945,10 +975,25 @@ def main():
         if e in full_ds:
             vee0_enh_125_155[f"{e:.2f}"] = full_ds[e]["der_med_125_155"] / max(vrec["der_med_125_155"], 1e-300)
 
+    # Semiclassical fits
+    sc_summary = {}
+    if semiclass_res:
+        sc_eps = np.array([r["eps"] for r in semiclass_res["ser"]])
+        for key, arr in [
+            ("ser_1e", [r["ser_rel_yield"] for r in semiclass_res["ser"]]),
+            ("der_case2_vee0", [r["c2_nov"]["rel_yield"] for r in semiclass_res["der"]]),
+            ("der_case2_vee1", [r["c2_vee"]["rel_yield"] for r in semiclass_res["der"]]),
+            ("der_case1_vee0", [r["c1_nov"]["rel_yield"] for r in semiclass_res["der"]]),
+            ("der_case1_vee1", [r["c1_vee"]["rel_yield"] for r in semiclass_res["der"]]),
+        ]:
+            a_sc, eh_sc = fit_gaussian_alpha(sc_eps, arr, max_eps=0.305)
+            sc_summary[key] = {"alpha": a_sc, "eps_half": eh_sc}
+
     # Render all 3 APS PRL figures
     f1_w, f1_h, f1_pdf, f1_png = make_fig1_spectra(full_ds, vee0_ds, args.out_dir)
     f2_w, f2_h, f2_pdf, f2_png = make_fig2_cooperative_law(
-        full_ds, sae_ds, kmax0_ds, conv293_ds, harm_fits, kmax0_fits, alpha_ser, alpha_der, args.out_dir
+        full_ds, sae_ds, kmax0_ds, conv293_ds, semiclass_res,
+        harm_fits, kmax0_fits, alpha_ser, alpha_der, args.out_dir,
     )
     f3_w, f3_h, f3_pdf, f3_png = make_fig3_entanglement(full_ds, conv293_ds, args.out_dir)
 
@@ -986,15 +1031,16 @@ def main():
             "Mmax": 4,
             "Kmax": 6,
             "n_channels": 112,
-            "total_complex_unknowns": 22478848,
+            "total_grid_elements": 22478848,
             "n_ellipticities": len(eps_arr),
             "ellipticities": [round(float(e), 2) for e in eps_arr],
             "gs_energy_Ha": float(r0["meta"].get("imag_final_energy", -2.906731954097901)),
             "gs_s_vn": r0["gs_svn"],
             "gs_s_lin": float(r0["meta"].get("gs_s_lin", 0.01638217216468274)),
         },
-        "basis_and_timestep_convergence_52ch_dt005": conv52_summary,
-        "full6d_293ch_58M_convergence": conv293_summary,
+        "semiclassical_2d_model": sc_summary,
+        "basis_and_timestep_check_52ch_dt005": conv52_summary,
+        "full6d_293ch_sensitivity_check": conv293_summary,
         "cooperative_law_metrics": {
             "fit_window": "0 < eps <= 0.30 (6 nonzero points on 11-point grid)",
             "alpha_SER_mean_H17_H23": alpha_ser,
@@ -1044,72 +1090,16 @@ def main():
             "ionization_drop_factor_eps045": r0["ion_frac"] / max(r45["ion_frac"], 1e-300),
             "ionization_drop_factor_eps_max": r0["ion_frac"] / max(rmax["ion_frac"], 1e-300),
             "gs_s_vn": r0["gs_svn"],
-            "delta_s_vn_112ch_arch_eps020_pct": 100.0 * (full_ds[0.20]["delta_svn"] / r0["delta_svn"] - 1.0) if 0.20 in full_ds else 0.0,
             "delta_s_vn_by_eps": {f"{e:.2f}": full_ds[e]["delta_svn"] for e in eps_arr},
             "delta_s_vn_rel_by_eps": {f"{e:.2f}": full_ds[e]["delta_svn"] / r0["delta_svn"] for e in eps_arr},
             "peak_s_vn_by_eps": {f"{e:.2f}": full_ds[e]["peak_svn"] for e in eps_arr},
             "final_s_vn_by_eps": {f"{e:.2f}": full_ds[e]["final_svn"] for e in eps_arr},
         },
-        "optional_overlays_detected": {
-            "kmax0_ellipticities": [round(float(e), 2) for e in sorted(kmax0_ds.keys())],
-            "conv293_ellipticities": [round(float(e), 2) for e in sorted(conv293_ds.keys())],
-            "conv52_dt005_present": bool(conv52_summary),
-        },
-        "ellipticity_records": [
-            {
-                "eps": float(e),
-                "ser_band_55_75_rel": full_ds[e]["ser_band_55_75"] / r0["ser_band_55_75"],
-                "der_band_95_155_rel": full_ds[e]["der_band_95_155"] / r0["der_band_95_155"],
-                "der_band_100_155_rel": full_ds[e]["der_band_100_155"] / r0["der_band_100_155"],
-                "der_med_100_140_rel": full_ds[e]["der_med_100_140"] / r0["der_med_100_140"],
-                "h21_rel": full_ds[e]["harms"][21]["yield"] / r0["harms"][21]["yield"],
-                "h35_rel": full_ds[e]["harms"][35]["yield"] / r0["harms"][35]["yield"],
-                "h43_rel": full_ds[e]["harms"][43]["yield"] / r0["harms"][43]["yield"],
-                "h45_rel": full_ds[e]["harms"][45]["yield"] / r0["harms"][45]["yield"],
-                "peak_pii": full_ds[e]["peak_pii"],
-                "peak_pii_rel": full_ds[e]["peak_pii"] / r0["peak_pii"],
-                "pulse_peak_pii": full_ds[e]["pulse_peak_pii"],
-                "pulse_peak_pii_rel": full_ds[e]["pulse_peak_pii"] / r0["pulse_peak_pii"],
-                "final_pbi": full_ds[e]["final_pbi"],
-                "final_pii": full_ds[e]["final_pii"],
-                "ion_pct": full_ds[e]["ion_pct"],
-                "ion_rel": full_ds[e]["ion_frac"] / r0["ion_frac"],
-                "peak_svn": full_ds[e]["peak_svn"],
-                "final_svn": full_ds[e]["final_svn"],
-                "delta_svn": full_ds[e]["delta_svn"],
-                "delta_svn_rel": full_ds[e]["delta_svn"] / r0["delta_svn"],
-            }
-            for e in eps_arr
-        ],
         "harmonic_table": harm_fits,
         "figures_prl_word_count": {
-            "fig1_spectra": {
-                "pdf": "figures/fig1_spectra.pdf",
-                "column_span": 1,
-                "width_in": f1_w,
-                "height_in": f1_h,
-                "aspect_ratio": ar1,
-                "prl_word_equiv": w1,
-                "formula": "int(150 / aspect_ratio + 20)",
-            },
-            "fig2_cooperative_law": {
-                "pdf": "figures/fig2_cooperative_law.pdf",
-                "column_span": 2,
-                "width_in": f2_w,
-                "height_in": f2_h,
-                "aspect_ratio": ar2,
-                "prl_word_equiv": w2,
-                "formula": "int(300 / (0.5 * aspect_ratio) + 40)",
-            },
-            "fig3_entanglement": {
-                "pdf": "figures/fig3_entanglement.pdf",
-                "column_span": 1,
-                "width_in": f3_w,
-                "height_in": f3_h,
-                "aspect_ratio": ar3,
-                "prl_word_equiv": w3,
-                "formula": "int(150 / aspect_ratio + 20)",
-            },
+            "fig1_spectra": {"pdf": "figures/fig1_spectra.pdf", "column_span": 1, "width_in": f1_w, "height_in": f1_h, "aspect_ratio": ar1, "prl_word_equiv": w1},
+            "fig2_cooperative_law": {"pdf": "figures/fig2_cooperative_law.pdf", "column_span": 2, "width_in": f2_w, "height_in": f2_h, "aspect_ratio": ar2, "prl_word_equiv": w2},
+            "fig3_entanglement": {"pdf": "figures/fig3_entanglement.pdf", "column_span": 1, "width_in": f3_w, "height_in": f3_h, "aspect_ratio": ar3, "prl_word_equiv": w3},
             "total_figures_prl_word_equiv": w1 + w2 + w3,
         },
     }
@@ -1120,9 +1110,9 @@ def main():
 
     dt_s = time.perf_counter() - t0
     print(f"Generated 3 PRL figures + summary JSON in {dt_s:.2f} s:")
-    print(f"  1. {f1_pdf} ({f1_w:.3f} x {f1_h:.3f} in, AR={ar1:.4f}, PRL words={w1})")
-    print(f"  2. {f2_pdf} ({f2_w:.3f} x {f2_h:.3f} in, AR={ar2:.4f}, PRL words={w2})")
-    print(f"  3. {f3_pdf} ({f3_w:.3f} x {f3_h:.3f} in, AR={ar3:.4f}, PRL words={w3})")
+    print(f"  1. {f1_pdf} ({f1_w:.2f} x {f1_h:.2f} in, AR={ar1:.4f}, PRL words={w1})")
+    print(f"  2. {f2_pdf} ({f2_w:.2f} x {f2_h:.2f} in, AR={ar2:.4f}, PRL words={w2})")
+    print(f"  3. {f3_pdf} ({f3_w:.2f} x {f3_h:.2f} in, AR={ar3:.4f}, PRL words={w3})")
     print(f"  Total figure PRL word-equivalent: {w1 + w2 + w3} words")
     print(f"  Metrics JSON -> {summary_path}")
 
